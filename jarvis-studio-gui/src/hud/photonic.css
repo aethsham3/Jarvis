@@ -1,0 +1,868 @@
+/* photonic.css — Zero-UI photonic core redesign (owner design, 2026-12-23).
+   Pitch-black obsidian canvas, dark smoked titanium glass, razor-thin borders,
+   Space Grotesk/Inter UI + uppercase JetBrains Mono status labels. The main
+   screen is the ribbon and nothing else: no chat bubbles, no corner cards,
+   no tool-status bars, no mascots. Functionality lives in the menu, the
+   right-edge CHAT drawer/sheet, the cards overlay and the bottom dock.
+   Imported last in HudApp.jsx so it wins over the older HUD sheets. */
+
+:root {
+  --obsidian: #030407;
+  --titanium: rgba(8, 11, 18, 0.72);
+  --titanium-line: rgba(232, 238, 245, 0.12);
+  --titanium-spec: rgba(232, 238, 245, 0.24);
+  --platinum: #e8eef5;
+  --ice-cyan: #38bdf8;
+  --sapphire: #2563eb;
+  --ph-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ph-ui: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --ph-body: "Inter", "Space Grotesk", system-ui, sans-serif;
+}
+
+body {
+  background: var(--obsidian);
+  font-family: var(--ph-body);
+}
+
+/* ── canvas ── */
+.home {
+  --h-bg: var(--obsidian);
+  --h-card: var(--titanium);
+  --h-line: var(--titanium-line);
+  --h-line-2: var(--titanium-spec);
+  --h-t1: var(--platinum);
+  --h-t2: rgba(232, 238, 245, 0.72);
+  --h-t3: rgba(232, 238, 245, 0.48);
+  --ac: var(--ice-cyan);
+  --ac2: var(--sapphire);
+  --mono: var(--ph-mono);
+  --disp: var(--ph-ui);
+  --body: var(--ph-body);
+  position: relative;
+  background:
+    radial-gradient(70% 46% at 50% 42%, rgba(37, 99, 235, 0.1), transparent 72%),
+    radial-gradient(46% 34% at 50% 42%, rgba(56, 189, 248, 0.07), transparent 70%), var(--obsidian);
+  color: var(--platinum);
+  font-family: var(--ph-body);
+  overflow: hidden;
+}
+.home .home-bg::before,
+.home .home-bg::after,
+.home .im-frame {
+  display: none;
+}
+
+.ph-glass {
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  box-shadow:
+    inset 0 1px 0 var(--titanium-spec),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.ph-mono-label {
+  font-family: var(--ph-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 245, 0.62);
+}
+
+/* ── header: PC centred pill / Android slim bar ── */
+.home .home-top {
+  position: relative;
+  z-index: 6;
+  height: 52px;
+  padding: 0 14px;
+  border-bottom: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.home:not(.home--phone) .home-top {
+  height: 64px;
+}
+.ph-top-pill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.home--phone .ph-top-pill {
+  height: 34px;
+  padding: 0 14px;
+}
+.ph-top-pill .ph-mono-label {
+  color: var(--platinum);
+  letter-spacing: 0.18em;
+}
+.ph-top-pill .ph-pill-state {
+  color: rgba(232, 238, 245, 0.55);
+}
+.home--phone .ph-pill-state {
+  display: none;
+}
+.ph-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ice-cyan);
+  box-shadow: 0 0 10px var(--ice-cyan);
+  flex-shrink: 0;
+}
+.home[data-voice-state="listening"] .ph-live-dot,
+.home[data-voice-state="speaking"] .ph-live-dot {
+  animation: ph-dot-pulse 1s ease-in-out infinite;
+}
+@keyframes ph-dot-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+/* menu (left) + existing toolbar (right), both quiet glass */
+.ph-menu-wrap {
+  position: relative;
+  z-index: 7;
+}
+.ph-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--platinum);
+  cursor: pointer;
+}
+.ph-icon-btn:hover,
+.ph-icon-btn[aria-expanded="true"] {
+  border-color: var(--titanium-spec);
+  color: #fff;
+}
+.ph-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  min-width: 228px;
+  padding: 8px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: fade-slide 0.18s ease-out;
+}
+.ph-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--platinum);
+  font: 500 13.5px var(--ph-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.ph-menu button:hover,
+.ph-menu button.is-on {
+  background: rgba(56, 189, 248, 0.1);
+}
+.ph-menu button svg {
+  color: rgba(232, 238, 245, 0.6);
+}
+.ph-menu .ph-menu-state {
+  margin-left: auto;
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ice-cyan);
+}
+.home .home-tools {
+  margin-left: auto;
+}
+.home .home-tools-toggle {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  box-shadow: inset 0 1px 0 var(--titanium-spec);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: var(--platinum);
+  font-family: var(--ph-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.home .home-tools-content {
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  border-radius: 18px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.home .home-tools .hud-fixed-btn {
+  color: rgba(232, 238, 245, 0.75);
+  border-radius: 50%;
+}
+.home .home-tools .hud-fixed-btn:hover {
+  background: rgba(56, 189, 248, 0.12);
+  color: #fff;
+}
+/* Android top bar sits inside the 52px header: menu left, mute/settings right */
+.home--phone .home-top {
+  padding: 0 6px;
+}
+.home--phone .mobile-app-bar {
+  min-height: 52px;
+  height: 52px;
+}
+.home--phone .mobile-app-bar button {
+  color: rgba(232, 238, 245, 0.82);
+  border-radius: 50%;
+}
+.home--phone .mobile-app-bar button:active,
+.home--phone .mobile-app-bar button[aria-pressed="true"] {
+  color: var(--ice-cyan);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+/* ── main stage ── */
+.home .home-main {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.home:not(.home--phone) .home-main {
+  padding: 0 0 28px;
+}
+.home--phone .home-main {
+  padding: 0 16px;
+  overflow-y: auto;
+}
+
+/* ── the photonic ribbon ── */
+.ph-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.ph-ribbon-btn {
+  display: block;
+  width: 100%;
+  height: min(42vh, 440px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ph-ribbon-btn:focus-visible {
+  outline: 1px solid var(--titanium-spec);
+  outline-offset: -1px;
+  border-radius: 24px;
+}
+.photonic-ribbon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ph-core-label {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  text-align: center;
+}
+.ph-status-line {
+  margin-top: 14px;
+  max-width: 560px;
+  text-align: center;
+  font: 400 13.5px/1.55 var(--ph-body);
+  color: rgba(232, 238, 245, 0.55);
+}
+.ph-status-line strong {
+  display: block;
+  font: 500 15px var(--ph-ui);
+  letter-spacing: 0.04em;
+  color: var(--platinum);
+  margin-bottom: 3px;
+}
+
+/* Android: ribbon vertical down the centre, behind the words */
+.home--phone .ph-stage--vertical {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.home--phone .ph-stage--vertical .ph-ribbon-btn {
+  width: min(62vw, 300px);
+  height: 100%;
+  pointer-events: auto;
+}
+.home--phone .ph-core-label {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.home--phone .ph,
+.home--phone .ph-cards,
+.home--phone .waiting-widget {
+  position: relative;
+  z-index: 2;
+}
+
+/* last reply: plain words on the obsidian, never a bubble/card */
+.home .hero-reply {
+  margin-top: 18px;
+  max-width: 620px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+}
+.home .hero-reply:hover {
+  background: transparent;
+  border-color: transparent;
+}
+.home .hero-reply-q {
+  font-family: var(--ph-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 245, 0.45);
+}
+.home .hero-reply-a {
+  font: 400 16px/1.6 var(--ph-body);
+  color: rgba(232, 238, 245, 0.92);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.9);
+}
+.home .hero-reply-more {
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ice-cyan);
+}
+
+/* starters: three quiet mono chips */
+.home .hero-starters {
+  margin-top: 16px;
+}
+.home .hero-starter {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: rgba(232, 238, 245, 0.78);
+  font: 500 12px var(--ph-ui);
+  cursor: pointer;
+}
+.home .hero-starter:hover {
+  border-color: var(--titanium-spec);
+  color: #fff;
+}
+
+/* agent row (only in agent mode) stays, as glass mono chips */
+.home .agent-row {
+  margin-top: 14px;
+}
+
+/* ── bottom dock ── */
+.home .ask {
+  width: min(460px, calc(100vw - 48px));
+  height: 52px;
+  margin: 22px auto 0;
+  padding: 6px 6px 6px 20px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  box-shadow:
+    inset 0 1px 0 var(--titanium-spec),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home .ask input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--platinum);
+  font: 400 14.5px var(--ph-body);
+}
+.home .ask input::placeholder {
+  color: rgba(232, 238, 245, 0.42);
+}
+.home .ask-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--titanium-line);
+  background: rgba(232, 238, 245, 0.05);
+  color: var(--platinum);
+  cursor: pointer;
+}
+.home .ask-btn--send {
+  background: linear-gradient(135deg, var(--platinum), var(--ice-cyan) 55%, var(--sapphire));
+  border: none;
+  color: #04101f;
+}
+.home .ask-btn--send:disabled {
+  background: rgba(232, 238, 245, 0.06);
+  color: rgba(232, 238, 245, 0.3);
+}
+
+/* the 38px platinum-cyan-sapphire pulse button (talk / send-now) */
+.ph-pulse {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.95),
+      rgba(232, 238, 245, 0.55) 34%,
+      transparent 62%
+    ),
+    linear-gradient(140deg, var(--platinum), var(--ice-cyan) 52%, var(--sapphire));
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.55),
+    0 0 42px rgba(37, 99, 235, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ph-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  opacity: 0;
+}
+.ph-pulse[data-voice-state="listening"]::after,
+.ph-pulse[data-voice-state="speaking"]::after {
+  animation: ph-pulse-ring 1.6s ease-out infinite;
+}
+.ph-pulse[data-voice-state="thinking"]::after,
+.ph-pulse[data-voice-state="working"]::after {
+  animation: ph-pulse-ring 0.9s ease-out infinite;
+}
+@keyframes ph-pulse-ring {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+.ph-pulse-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+.ph-pulse-bars i {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(4, 16, 31, 0.85);
+}
+.ph-pulse[data-voice-state="listening"] .ph-pulse-bars i,
+.ph-pulse[data-voice-state="speaking"] .ph-pulse-bars i {
+  animation: ph-bar 0.7s ease-in-out infinite alternate;
+}
+.ph-pulse-bars i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.ph-pulse-bars i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.ph-pulse-bars i:nth-child(4) {
+  animation-delay: 0.36s;
+}
+@keyframes ph-bar {
+  from {
+    height: 5px;
+  }
+  to {
+    height: 15px;
+  }
+}
+.ph-pulse:focus-visible,
+.ph-icon-btn:focus-visible,
+.ph-chat-handle:focus-visible {
+  outline: 2px solid var(--ice-cyan);
+  outline-offset: 2px;
+}
+
+/* Android dock: full-width pill, 16px margins, 52px */
+.home--phone .ph-bar {
+  position: relative;
+  z-index: 5;
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+}
+.home--phone .ph-field {
+  height: 52px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  box-shadow:
+    inset 0 1px 0 var(--titanium-spec),
+    0 18px 50px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.home--phone .ph-field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--platinum);
+  font: 400 14.5px var(--ph-body);
+}
+.home--phone .ph-field input::placeholder {
+  color: rgba(232, 238, 245, 0.42);
+}
+.home--phone .ph-more {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(232, 238, 245, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.home--phone .ph-go {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.home--phone .ph-go--send {
+  border: none;
+  background: linear-gradient(135deg, var(--platinum), var(--ice-cyan) 55%, var(--sapphire));
+  color: #04101f;
+  cursor: pointer;
+}
+.home--phone .ph-go--stop {
+  border: 1px solid rgba(255, 138, 151, 0.5);
+  background: rgba(255, 84, 104, 0.14);
+  color: #ffc2c9;
+  cursor: pointer;
+}
+.home--phone .ph-glow {
+  display: none;
+}
+
+/* ── right-edge CHAT handle ── */
+.ph-chat-handle {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 28px;
+  height: 96px;
+  padding: 0;
+  border-radius: 14px 0 0 14px;
+  border-right: none;
+  color: var(--platinum);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home--phone .ph-chat-handle {
+  width: 24px;
+  height: 84px;
+}
+.ph-chat-handle span {
+  writing-mode: vertical-rl;
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.ph-chat-handle:hover {
+  border-color: var(--titanium-spec);
+  color: #fff;
+}
+
+/* ── cards overlay (menu ▸ Cards): the old corner cards, only when asked ── */
+.ph-cards-overlay {
+  position: absolute;
+  inset: 64px 16px 96px;
+  z-index: 8;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  align-content: start;
+  animation: fade-slide 0.2s ease-out;
+}
+.home--phone .ph-cards-overlay {
+  inset: 60px 10px 84px;
+}
+.ph-cards-close {
+  position: sticky;
+  top: 0;
+  justify-self: end;
+  grid-column: 1 / -1;
+  z-index: 2;
+}
+.home .ph-cards {
+  display: none;
+}
+
+/* ── phone words over the ribbon: greeting small, answer plain ── */
+.home--phone .ph {
+  justify-content: flex-end;
+  padding: 20px 4px 54px;
+  background: transparent;
+}
+.home--phone .ph-hello {
+  font: 500 21px/1.3 var(--ph-ui);
+  letter-spacing: 0.01em;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.95);
+}
+.home--phone .ph-hello::before {
+  display: none;
+}
+.home--phone .ph-brief {
+  font-size: 14.5px;
+  color: rgba(232, 238, 245, 0.62);
+}
+.home--phone .ph-note {
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  border-radius: 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.home--phone .ph-try {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+}
+.home--phone .ph-try button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: rgba(232, 238, 245, 0.85);
+  font: 500 12.5px var(--ph-ui);
+  cursor: pointer;
+}
+.home--phone .ph-q {
+  font-family: var(--ph-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 245, 0.5);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+}
+.home--phone .ph-a {
+  background: transparent;
+  border: none;
+  color: rgba(232, 238, 245, 0.95);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.95);
+}
+.home--phone .ph-wait {
+  font-family: var(--ph-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ice-cyan);
+}
+.home--phone .ph-after button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: rgba(232, 238, 245, 0.85);
+  font: 500 12.5px var(--ph-ui);
+  cursor: pointer;
+}
+
+/* ── sheets / drawer: smoked titanium glass everywhere ── */
+.settings-overlay {
+  background: rgba(3, 4, 7, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.sp {
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  box-shadow:
+    inset 0 1px 0 var(--titanium-spec),
+    0 30px 80px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: var(--platinum);
+  font-family: var(--ph-body);
+}
+.sp-title {
+  font-family: var(--ph-ui);
+  letter-spacing: 0.03em;
+}
+.sp-sub,
+.sp-desc {
+  color: rgba(232, 238, 245, 0.55);
+}
+/* PC chat: 380px slide-out drawer from the right edge */
+@media (min-width: 760px) {
+  .sp--float.sp--chat {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 380px;
+    max-width: 92vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 22px 0 0 22px;
+    border-right: none;
+    animation: ph-drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes ph-drawer-in {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* Android chat: full-height slide-over sheet */
+@media (max-width: 759px) {
+  .sp--chat {
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    animation: ph-drawer-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* chat transcript: zero bubbles — plain words, mono speaker labels */
+.sp--chat .sp-body {
+  background: transparent;
+}
+.cv-bubble,
+.cv-msg--user .cv-bubble,
+.cv-msg--jarvis .cv-bubble,
+.cv-typing {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.cv-who {
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 245, 0.45);
+}
+.cv-msg--user .cv-who {
+  color: var(--ice-cyan);
+}
+.chat-text {
+  color: rgba(232, 238, 245, 0.94);
+  font-family: var(--ph-body);
+}
+.cv-compose {
+  background: var(--titanium);
+  border: 1px solid var(--titanium-line);
+  border-radius: 999px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.cv-input.sp-input {
+  background: transparent;
+  border: none;
+  color: var(--platinum);
+  font-family: var(--ph-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-pulse::after,
+  .ph-pulse-bars i,
+  .ph-live-dot {
+    animation: none !important;
+  }
+}
