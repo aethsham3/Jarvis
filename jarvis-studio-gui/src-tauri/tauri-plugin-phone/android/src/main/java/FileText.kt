@@ -76,46 +76,48 @@ object FileText {
      *  hold words are opened, each capped while inflating, so a crafted archive can't
      *  expand without bound. Macros and embedded objects are never read or run. The
      *  chat attachment path has the same reader in TypeScript (`documents.ts`). */
-    private fun officeText(docx: Boolean, bytes: ByteArray): String? = try {
-        val wanted = if (docx) {
-            setOf("word/document.xml", "word/footnotes.xml", "word/endnotes.xml")
-        } else {
-            null // every xl/ part the sheet reader below names
-        }
-        val parts = mutableMapOf<String, String>()
-        var spent = 0
-        ZipInputStream(bytes.inputStream()).use { zip ->
-            var entry = zip.nextEntry
-            var entries = 0
-            while (entry != null) {
-                if (++entries > 2_000) return null
-                val take = if (docx) entry.name in wanted!! else
-                    entry.name == "xl/workbook.xml" || entry.name == "xl/sharedStrings.xml" ||
-                        entry.name == "xl/_rels/workbook.xml.rels" ||
-                        Regex("""xl/worksheets/sheet\d+\.xml""").matches(entry.name)
-                if (take && !entry.isDirectory) {
-                    val part = upTo(MAX_PART_BYTES + 1, zip)
-                    spent += part.size
-                    if (part.size > MAX_PART_BYTES || spent > 2 * MAX_PART_BYTES) return null
-                    parts[entry.name] = String(part, Charsets.UTF_8)
-                }
-                entry = zip.nextEntry
+    private fun officeText(docx: Boolean, bytes: ByteArray): String? {
+        return try {
+            val wanted = if (docx) {
+                setOf("word/document.xml", "word/footnotes.xml", "word/endnotes.xml")
+            } else {
+                null // every xl/ part the sheet reader below names
             }
-        }
-        val text = if (docx) {
-            val main = parts["word/document.xml"] ?: return null
-            listOfNotNull(main, parts["word/footnotes.xml"], parts["word/endnotes.xml"])
-                .flatMap { xml ->
-                    Regex("""<(?:\w+:)?p(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?p>""")
-                        .findAll(xml).map { runs(it.groupValues[1]) }
+            val parts = mutableMapOf<String, String>()
+            var spent = 0
+            ZipInputStream(bytes.inputStream()).use { zip ->
+                var entry = zip.nextEntry
+                var entries = 0
+                while (entry != null) {
+                    if (++entries > 2_000) return null
+                    val take = if (docx) entry.name in wanted!! else
+                        entry.name == "xl/workbook.xml" || entry.name == "xl/sharedStrings.xml" ||
+                            entry.name == "xl/_rels/workbook.xml.rels" ||
+                            Regex("""xl/worksheets/sheet\d+\.xml""").matches(entry.name)
+                    if (take && !entry.isDirectory) {
+                        val part = upTo(MAX_PART_BYTES + 1, zip)
+                        spent += part.size
+                        if (part.size > MAX_PART_BYTES || spent > 2 * MAX_PART_BYTES) return null
+                        parts[entry.name] = String(part, Charsets.UTF_8)
+                    }
+                    entry = zip.nextEntry
                 }
-                .joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
-        } else {
-            xlsxText(parts) ?: return null
+            }
+            val text = if (docx) {
+                val main = parts["word/document.xml"] ?: return null
+                listOfNotNull(main, parts["word/footnotes.xml"], parts["word/endnotes.xml"])
+                    .flatMap { xml ->
+                        Regex("""<(?:\w+:)?p(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?p>""")
+                            .findAll(xml).map { runs(it.groupValues[1]) }
+                    }
+                    .joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+            } else {
+                xlsxText(parts) ?: return null
+            }
+            text.ifEmpty { null }
+        } catch (_: Exception) {
+            null
         }
-        text.ifEmpty { null }
-    } catch (_: Exception) {
-        null
     }
 
     private fun xlsxText(parts: Map<String, String>): String? {
