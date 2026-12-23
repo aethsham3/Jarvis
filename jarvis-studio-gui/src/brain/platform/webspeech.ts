@@ -14,7 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { TextToSpeech } from "./index";
 import { inTauri } from "../tools/httpClient";
 import { speechText } from "../formatting";
-import { speakEleven, stopEleven } from "./elevenTts";
+import { speakEleven, stopEleven, onElevenTrouble } from "./elevenTts";
 export { setElevenLabsConfig, onVoiceState, voiceState, setVoiceState } from "./elevenTts";
 
 function synth(): SpeechSynthesis | null {
@@ -139,6 +139,7 @@ let warnedNoStart = false;
 /** Where a speech problem is reported (the HUD's warnings), once per session. */
 export function onSpeechTrouble(fn: ((message: string) => void) | null): void {
   onTrouble = fn;
+  onElevenTrouble(fn);
 }
 /** The wait ended with the engine never having started: say so, once a session. */
 function reportNoStart(): void {

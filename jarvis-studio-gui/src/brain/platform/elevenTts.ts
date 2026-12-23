@@ -2,6 +2,7 @@
  * API key comes from Keystore-hydrated config at call time (setElevenLabsConfig);
  * never hardcoded, never logged. Falls back (returns false) so caller uses Android TTS. */
 import { speechText } from "../formatting";
+import { platformFetch } from "../tools/httpClient";
 
 export type VoiceMode = "continuous" | "push-to-talk" | "text-only" | "disabled";
 export type VoiceState = "listening" | "thinking" | "speaking" | "interrupted" | "idle";
@@ -24,6 +25,20 @@ let audio: HTMLAudioElement | null = null;
 let charsUsed = 0;
 let state: VoiceState = "idle";
 const listeners = new Set<(s: VoiceState) => void>();
+let onTrouble: ((message: string) => void) | null = null;
+let warnedTrouble = false;
+let lastError = "";
+/** Where an ElevenLabs failure is reported (HUD warnings), once per session.
+ *  Without this the fallback to phone TTS was silent and looked like the key
+ *  simply "didn't work". */
+export function onElevenTrouble(fn: ((message: string) => void) | null): void { onTrouble = fn; }
+export function elevenLastError(): string { return lastError; }
+function reportTrouble(reason: string): void {
+  lastError = reason;
+  if (warnedTrouble || !onTrouble) return;
+  warnedTrouble = true;
+  onTrouble(`ElevenLabs voice failed (${reason}); using phone voice. Check the ElevenLabs key, quota and internet in Settings.`);
+}
 
 export function normalizeVoiceMode(v: unknown): VoiceMode {
   return VOICE_MODES.includes(v as VoiceMode) ? (v as VoiceMode) : "continuous";
@@ -33,6 +48,8 @@ export function clamp01(v: unknown, fallback: number): number {
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
 }
 export function setElevenLabsConfig(next: ElevenConfig): void {
+  // A freshly saved key deserves a fresh failure warning, not session silence.
+  if (next.apiKey !== undefined && next.apiKey !== config.apiKey) warnedTrouble = false;
   config = {
     ...config,
     ...next,
@@ -115,7 +132,12 @@ async function speakChunk(text: string, mine: number, fetchFn: typeof fetch): Pr
       }),
     },
   );
-  if (!res.ok || !res.body) return false;
+  if (!res.ok || !res.body) {
+    reportTrouble(res.status === 401 ? "key rejected, HTTP 401"
+      : res.status === 429 ? "quota/rate limit, HTTP 429"
+      : `HTTP ${res.status}`);
+    return false;
+  }
   charsUsed += text.length;
   const blob = await new Response(res.body).blob();
   if (mine !== generation) return false;
@@ -135,7 +157,13 @@ async function speakChunk(text: string, mine: number, fetchFn: typeof fetch): Pr
 }
 
 /** True = spoken by ElevenLabs. False = caller falls back to Android TTS. */
-export async function speakEleven(text: string, fetchFn: typeof fetch = fetch): Promise<boolean> {
+export async function speakEleven(
+  text: string,
+  // Plain WebView fetch is blocked by the app CSP (api.elevenlabs.io is not a
+  // connect-src origin the WebView may call directly for audio) — route through
+  // the Tauri HTTP plugin like every other provider (capability-whitelisted).
+  fetchFn: typeof fetch = platformFetch(45_000),
+): Promise<boolean> {
   if (!elevenConfigured() || config.mode === "disabled" || config.mode === "text-only") return false;
   const chunks = chunkSentences(text);
   if (!chunks.length) return false;
@@ -148,7 +176,11 @@ export async function speakEleven(text: string, fetchFn: typeof fetch = fetch): 
     }
     if (mine === generation) setVoiceState("idle");
     return mine === generation;
-  } catch {
-    return false; // network/quota/abort: fallback, never log key or error body
+  } catch (err) {
+    // User interrupt/STOP is not a failure; anything else must be visible.
+    if (mine === generation) {
+      reportTrouble(err instanceof Error ? err.message.slice(0, 120) : "network error");
+    }
+    return false; // fallback to phone TTS, never log key or error body
   }
 }

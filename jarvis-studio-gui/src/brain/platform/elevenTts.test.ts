@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   chunkSentences, clamp01, echoGuardOnset, elevenConfigured,
-  normalizeVoiceMode, setElevenLabsConfig, speakEleven, stopEleven,
+  elevenLastError, normalizeVoiceMode, onElevenTrouble, setElevenLabsConfig, speakEleven, stopEleven,
 } from "./elevenTts";
 
 describe("elevenTts", () => {
@@ -33,5 +33,16 @@ describe("elevenTts", () => {
     const fetchFn = vi.fn(async () => new Response("no", { status: 401 })) as unknown as typeof fetch;
     await expect(speakEleven("hello", fetchFn)).resolves.toBe(false);
     stopEleven();
+  });
+  it("reports the failure visibly instead of silent fallback", async () => {
+    const seen: string[] = [];
+    onElevenTrouble((m) => seen.push(m));
+    setElevenLabsConfig({ apiKey: "fresh-key", mode: "continuous" });
+    const fetchFn = vi.fn(async () => new Response("no", { status: 401 })) as unknown as typeof fetch;
+    await expect(speakEleven("hello", fetchFn)).resolves.toBe(false);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain("401");
+    expect(elevenLastError()).toContain("401");
+    onElevenTrouble(null);
   });
 });

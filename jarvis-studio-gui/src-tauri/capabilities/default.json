@@ -28,6 +28,7 @@
         { "url": "https://news.google.com/*" },
         { "url": "https://generativelanguage.googleapis.com/*" },
         { "url": "https://api.groq.com/*" },
+        { "url": "https://api.elevenlabs.io/*" },
         { "url": "https://openrouter.ai/*" },
         { "url": "https://api.mistral.ai/*" },
         { "url": "https://integrate.api.nvidia.com/*" },
