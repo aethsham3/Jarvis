@@ -405,7 +405,9 @@ export default function Settings({
   const [speechLanguages, setSpeechLanguages] = useState(sysInfo.speech_languages || "en");
   const [handsFreeOn, setHandsFreeOn] = useState(sysInfo.hands_free === true);
   const [voiceMode, setVoiceMode] = useState(sysInfo.voice_mode || "continuous");
-  const [elevenVoiceId, setElevenVoiceId] = useState(sysInfo.eleven_voice_id || "nPczCjzI2devNBz1zQrb");
+  const [elevenVoiceId, setElevenVoiceId] = useState(
+    sysInfo.eleven_voice_id || "nPczCjzI2devNBz1zQrb",
+  );
   const [elevenStability, setElevenStability] = useState(sysInfo.eleven_stability ?? 0.5);
   const [elevenSimilarity, setElevenSimilarity] = useState(sysInfo.eleven_similarity ?? 0.75);
   const [elevenStyle, setElevenStyle] = useState(sysInfo.eleven_style ?? 0);
@@ -540,7 +542,13 @@ export default function Settings({
     if (IS_MOBILE) cfg.tts_voice = ttsVoice;
     if (IS_MOBILE) cfg.speech_languages = speechLanguages;
     if (IS_MOBILE) cfg.hands_free = handsFreeOn;
-    if (IS_MOBILE) { cfg.voice_mode = voiceMode; cfg.eleven_voice_id = elevenVoiceId.trim(); cfg.eleven_stability = Number(elevenStability); cfg.eleven_similarity = Number(elevenSimilarity); cfg.eleven_style = Number(elevenStyle); }
+    if (IS_MOBILE) {
+      cfg.voice_mode = voiceMode;
+      cfg.eleven_voice_id = elevenVoiceId.trim();
+      cfg.eleven_stability = Number(elevenStability);
+      cfg.eleven_similarity = Number(elevenSimilarity);
+      cfg.eleven_style = Number(elevenStyle);
+    }
     if (IS_MOBILE) {
       cfg.pc_commands = pcCommands;
       cfg.wa_mode = waMode;
@@ -998,16 +1006,18 @@ export default function Settings({
           />
         </Group>
       )}
-      {!IS_MOBILE && (
-        <Group title="Voice and places">
-          <KeyField
-            label="ElevenLabs"
-            configured={sysInfo.has_elevenlabs_key}
-            note="Premium text-to-speech."
-            value={elevenKey}
-            onChange={setElevenKey}
-            placeholder="ElevenLabs API key"
-          />
+      <Group title="Voice and places">
+        <KeyField
+          label="ElevenLabs"
+          configured={sysInfo.has_elevenlabs_key}
+          note="Premium text-to-speech."
+          value={elevenKey}
+          onChange={setElevenKey}
+          placeholder="ElevenLabs API key"
+          removeName={IS_MOBILE ? "elevenlabs_api_key" : undefined}
+          onSave={onSave}
+        />
+        {!IS_MOBILE && (
           <KeyField
             label="Google Maps"
             configured={sysInfo.has_google_maps_key || sysInfo.places_source === "google"}
@@ -1025,8 +1035,8 @@ export default function Settings({
             onChange={setMapsKey}
             placeholder="AIza…"
           />
-        </Group>
-      )}
+        )}
+      </Group>
     </>
   );
 
@@ -1083,21 +1093,50 @@ export default function Settings({
             />
             <VoicePicker value={ttsVoice} onChange={setTtsVoice} />
             <Field label="Voice mode">
-              <select className="sp-input" aria-label="Voice mode" value={voiceMode} onChange={(e) => setVoiceMode(e.target.value)}>
+              <select
+                className="sp-input"
+                aria-label="Voice mode"
+                value={voiceMode}
+                onChange={(e) => setVoiceMode(e.target.value)}
+              >
                 <option value="continuous">Continuous conversation</option>
                 <option value="push-to-talk">Push to talk</option>
                 <option value="text-only">Text only</option>
                 <option value="disabled">Voice disabled</option>
               </select>
-              <p className="sp-desc">Continuous: after each spoken reply JARVIS listens again. Talk over it to interrupt.</p>
+              <p className="sp-desc">
+                Continuous: after each spoken reply JARVIS listens again. Talk over it to interrupt.
+              </p>
             </Field>
             <Field label="ElevenLabs voice ID">
-              <input className="sp-input" aria-label="ElevenLabs voice ID" value={elevenVoiceId} onChange={(e) => setElevenVoiceId(e.target.value)} />
-              <p className="sp-desc">{sysInfo.has_elevenlabs_key ? "Key saved. ElevenLabs speaks first; phone voice is the fallback." : "Add your ElevenLabs API key in API keys. Until then the phone voice speaks."}</p>
+              <input
+                className="sp-input"
+                aria-label="ElevenLabs voice ID"
+                value={elevenVoiceId}
+                onChange={(e) => setElevenVoiceId(e.target.value)}
+              />
+              <p className="sp-desc">
+                {sysInfo.has_elevenlabs_key
+                  ? "Key saved. ElevenLabs speaks first; phone voice is the fallback."
+                  : "Add your ElevenLabs API key in API keys. Until then the phone voice speaks."}
+              </p>
             </Field>
-            {[["Stability", elevenStability, setElevenStability], ["Similarity", elevenSimilarity, setElevenSimilarity], ["Style", elevenStyle, setElevenStyle]].map(([label, value, setter]) => (
+            {[
+              ["Stability", elevenStability, setElevenStability],
+              ["Similarity", elevenSimilarity, setElevenSimilarity],
+              ["Style", elevenStyle, setElevenStyle],
+            ].map(([label, value, setter]) => (
               <Field key={label} label={`ElevenLabs ${label}: ${Number(value).toFixed(2)}`}>
-                <input aria-label={`ElevenLabs ${label}`} type="range" min="0" max="1" step="0.05" value={value} onChange={(e) => setter(Number(e.target.value))} style={{ width: "100%" }} />
+                <input
+                  aria-label={`ElevenLabs ${label}`}
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={value}
+                  onChange={(e) => setter(Number(e.target.value))}
+                  style={{ width: "100%" }}
+                />
               </Field>
             ))}
             <div className="sp-field">
@@ -1774,6 +1813,7 @@ export default function Settings({
         "mistral_key",
         "tavily_key",
         "keenable_key",
+        "elevenlabs_key",
       ]
     : ["groq_key", "gemini_key", "elevenlabs_key", "google_maps_key"];
   const keyCount = keyFlags.filter((k) => sysInfo[`has_${k}`]).length;
