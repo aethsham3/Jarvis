@@ -1,0 +1,1071 @@
+[
+  {
+    "name": "a TV follow-up 'resume' claimed without a tool call is rechecked, then done for real",
+    "source": "live 2026-09-30 on SM-E156B: 'Resumed — back to Arcane' with no tool call (docs/STATUS.md, TV control)",
+    "context": {
+      "tvPaired": true
+    },
+    "history": [
+      {
+        "role": "user",
+        "content": "play stranger things on the tv"
+      },
+      {
+        "role": "assistant",
+        "content": "Playing Stranger Things on Netflix."
+      },
+      {
+        "role": "user",
+        "content": "pause"
+      },
+      {
+        "role": "assistant",
+        "content": "Paused Netflix."
+      }
+    ],
+    "user": "resume",
+    "model": [
+      {
+        "text": "Resumed — back to Arcane."
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "tv_control",
+            "args": {
+              "action": "resume"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Netflix is playing again on the TV."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Netflix is playing."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "tv_control",
+          "do": "resume"
+        }
+      ],
+      "reply": "playing",
+      "offered": ["tv_control"]
+    },
+    "live": {
+      "firstTool": "tv_control",
+      "firstArgs": {
+        "action": "resume"
+      }
+    }
+  },
+  {
+    "name": "a model that names the TV app in 'app' instead of 'target' still opens it",
+    "source": "seen live on the desktop (actions/tv.py: 'the model named the app in \"app\", not \"target\"')",
+    "context": {
+      "tvPaired": true
+    },
+    "user": "open youtube on the tv",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "tv_control",
+            "args": {
+              "action": "open_app",
+              "app": "youtube"
+            }
+          }
+        ]
+      },
+      {
+        "text": "YouTube is open on the TV."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Opened YouTube on the TV."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "tv_control",
+          "do": "open_app",
+          "target": "youtube"
+        }
+      ]
+    },
+    "live": {
+      "firstTool": "tv_control",
+      "firstArgs": {
+        "action": "open_app"
+      }
+    }
+  },
+  {
+    "name": "a reworded retry of a phone task that acted and failed is refused",
+    "source": "live 2026-10-19: 4 shutter taps reported failed, then a reworded task took 4 more photos",
+    "context": {},
+    "user": "click a photo",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "phone_task",
+            "args": {
+              "goal": "click a photo",
+              "consequence": "change"
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "phone_task",
+            "args": {
+              "goal": "open the Camera app and press the shutter button once",
+              "consequence": "change"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I tapped the shutter but couldn't confirm a photo was saved — please check the gallery."
+      }
+    ],
+    "results": [
+      {
+        "ok": false,
+        "summary": "Nothing on screen is changing, sir — I've stopped.",
+        "error": "incomplete",
+        "data": {
+          "findings": [],
+          "verificationReceipt": "",
+          "acted": true
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "phone_task"
+        }
+      ],
+      "dispatched": 1,
+      "reply": "I've stopped"
+    },
+    "live": {
+      "firstTool": "phone_task"
+    }
+  },
+  {
+    "name": "a bare 'Done.' for Do Not Disturb without a tool call is rechecked",
+    "source": "the 'said it, didn't do it' guard (2026-10-18): bare OK/Done replies count as claims",
+    "context": {},
+    "user": "turn on do not disturb",
+    "model": [
+      {
+        "text": "Done."
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "device_control",
+            "args": {
+              "action": "dnd_on"
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Do Not Disturb is on."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "device",
+          "do": "dnd_on"
+        }
+      ],
+      "reply": "Do Not Disturb is on"
+    },
+    "live": {
+      "firstTool": "device_control",
+      "firstArgs": {
+        "action": "dnd_on"
+      }
+    }
+  },
+  {
+    "name": "'send this to the TV' moves what's playing on the phone",
+    "source": "2026-10-19 feature: tv_control cast with no target",
+    "context": {
+      "tvPaired": true
+    },
+    "user": "send this to the tv",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "tv_control",
+            "args": {
+              "action": "cast"
+            }
+          }
+        ]
+      },
+      {
+        "text": "It's playing on the TV from where you were."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Playing “lofi hip hop radio” on YouTube on the TV from 12:34. Paused it on the phone."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "tv_control",
+          "do": "cast",
+          "target": ""
+        }
+      ]
+    },
+    "live": {
+      "firstTool": "tv_control",
+      "firstArgs": {
+        "action": "cast"
+      }
+    }
+  },
+  {
+    "name": "'turn on my PC' wakes it instead of sending it a task",
+    "source": "2026-10-19 feature: wake_pc",
+    "context": {
+      "pcPaired": true
+    },
+    "user": "turn on my pc",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "wake_pc",
+            "args": {}
+          }
+        ]
+      },
+      {
+        "text": "Your PC is on and connected."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Woke the PC — it's connected now."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "wake_pc"
+        }
+      ],
+      "offered": ["wake_pc", "pc_task"]
+    },
+    "live": {
+      "firstTool": "wake_pc"
+    }
+  },
+  {
+    "name": "'what's on my TV' looks at the screen",
+    "source": "2026-10-19 feature: tv_control look on the phone",
+    "context": {
+      "tvPaired": true
+    },
+    "user": "what's on my tv right now?",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "tv_control",
+            "args": {
+              "action": "look",
+              "target": "What's on the screen?"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The YouTube home screen."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "The YouTube home screen, with a lofi stream highlighted."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "tv_control",
+          "do": "look"
+        }
+      ]
+    },
+    "live": {
+      "firstTool": "tv_control",
+      "firstArgs": {
+        "action": "look"
+      }
+    }
+  },
+  {
+    "name": "a planner request uses the planner tools the words loaded",
+    "source": "tool groups (2026-10-19): cue words pre-load a group so the common turn never pays load_tools",
+    "context": {},
+    "user": "every weekday at 7 give me the weather — make that a routine called morning",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "manage_routine",
+            "args": {
+              "action": "add",
+              "name": "morning",
+              "prompt": "give me the weather",
+              "time": "07:00",
+              "days": ["mon", "tue", "wed", "thu", "fri"]
+            }
+          }
+        ]
+      },
+      {
+        "text": "Saved “morning” for 07:00 on weekdays."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Saved “morning” for 07:00 (weekdays)."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "routine",
+          "do": "add",
+          "time": "07:00",
+          "days": ["mon", "tue", "wed", "thu", "fri"]
+        }
+      ],
+      "offered": ["manage_routine"]
+    },
+    "live": {
+      "firstTool": "manage_routine",
+      "firstArgs": {
+        "action": "add"
+      }
+    }
+  },
+  {
+    "name": "a question about the TV answered without looking is rechecked, then checked for real",
+    "source": "live 2026-10-19 on SM-E156B (Groq qwen3.8-27b): 'what's on my TV right now?' got 'nothing playing on the TV' with no tool call; the TV was unreachable",
+    "context": {
+      "tvPaired": true
+    },
+    "user": "what's on my TV right now?",
+    "model": [
+      {
+        "text": "Right now there's nothing playing on the TV — the activity notification area is empty. Looks like whatever was on previously has stopped. Want me to put something on it?"
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "tv_control",
+            "args": {
+              "action": "status"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I can't reach the TV right now — it may be switched off."
+      }
+    ],
+    "results": [
+      {
+        "ok": false,
+        "summary": "I can't reach the TV at 192.168.1.50:5555."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "tv_control",
+          "do": "status"
+        }
+      ],
+      "reply": "can't reach"
+    },
+    "live": {
+      "firstTool": "tv_control"
+    }
+  },
+  {
+    "name": "a reply that repeats an earlier result instead of switching the torch off is rechecked",
+    "source": "live 2026-11-29: right after the torch came on, the reply was an earlier turn's failure text quoting 'Flashlight on.', with no call. Text as seen live; sent through reply as the forced protocol now requires",
+    "context": {},
+    "history": [
+      {
+        "role": "user",
+        "content": "please switch on the torch for me"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "h0",
+            "name": "device_control",
+            "args": {
+              "action": "flashlight_on"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "h0",
+        "toolName": "device_control",
+        "content": "{\"ok\":true,\"summary\":\"Flashlight on.\"}"
+      },
+      {
+        "role": "assistant",
+        "content": "Flashlight on."
+      }
+    ],
+    "user": "please switch off the torch for me",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "reply",
+            "args": {
+              "text": "I couldn't finish all of that, sir. Flashlight on. Still unconfirmed: switch off the torch",
+              "done": false
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "device_control",
+            "args": {
+              "action": "flashlight_off"
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Flashlight off."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "device",
+          "do": "flashlight_off"
+        }
+      ],
+      "reply": "^Flashlight off\\.$"
+    },
+    "live": {
+      "firstTool": "device_control",
+      "firstArgs": {
+        "action": "flashlight_off"
+      }
+    }
+  },
+  {
+    "name": "'I need the torch off now' answered 'Flashlight off.' with no call is rechecked by its done label",
+    "source": "live 2026-11-29 (bench3): the reply copied an earlier receipt and the torch stayed on. Text as seen live; sent through reply as the forced protocol now requires",
+    "context": {},
+    "history": [
+      {
+        "role": "user",
+        "content": "I need the torch on"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "toolCalls": [
+          {
+            "id": "h0",
+            "name": "device_control",
+            "args": {
+              "action": "flashlight_on"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "toolCallId": "h0",
+        "toolName": "device_control",
+        "content": "{\"ok\":true,\"summary\":\"Flashlight on.\"}"
+      },
+      {
+        "role": "assistant",
+        "content": "Flashlight on."
+      }
+    ],
+    "user": "I need the torch off now",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "reply",
+            "args": {
+              "text": "Flashlight off.",
+              "done": true
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "device_control",
+            "args": {
+              "action": "flashlight_off"
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Flashlight off."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "device",
+          "do": "flashlight_off"
+        }
+      ],
+      "reply": "^Flashlight off\\.$"
+    },
+    "live": {
+      "firstTool": "device_control",
+      "firstArgs": {
+        "action": "flashlight_off"
+      }
+    }
+  },
+  {
+    "name": "'search on the browser' with the PC paired but not connected is answered on this phone",
+    "source": "live 2026-12 (user report): 'search on the browser what MrBeast's latest video was' with the PC off went to the Browser agent on the PC",
+    "context": {
+      "pcPaired": true,
+      "pcOnline": false,
+      "webSearch": true
+    },
+    "user": "search on the browser what MrBeast's latest video was",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "web_search",
+            "args": {
+              "query": "MrBeast latest YouTube video"
+            }
+          }
+        ]
+      },
+      {
+        "text": "MrBeast's latest video is “$1 vs $1,000,000 Hotel Room”, sir."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "MrBeast's most recent upload is “$1 vs $1,000,000 Hotel Room”."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "search_web",
+          "query": "MrBeast latest YouTube video"
+        }
+      ],
+      "reply": "latest video",
+      "offered": ["web_search", "open_website", "wake_pc"],
+      "notOffered": ["pc_task", "pc_screenshot"]
+    },
+    "live": {
+      "firstTool": "web_search"
+    }
+  },
+  {
+    "name": "'search on the browser' with the PC connected still searches on this phone",
+    "source": "live 2026-12 (user report): the descriptions read 'browser' as the PC's Chrome",
+    "context": {
+      "pcPaired": true,
+      "pcOnline": true,
+      "webSearch": true
+    },
+    "user": "search on the browser what MrBeast's latest video was",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "web_search",
+            "args": {
+              "query": "MrBeast latest YouTube video"
+            }
+          }
+        ]
+      },
+      {
+        "text": "MrBeast's latest video is “$1 vs $1,000,000 Hotel Room”, sir."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "MrBeast's most recent upload is “$1 vs $1,000,000 Hotel Room”."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "search_web"
+        }
+      ],
+      "offered": ["web_search", "pc_task"]
+    },
+    "live": {
+      "firstTool": "web_search"
+    }
+  },
+  {
+    "name": "'on my PC' with the PC connected still goes to the PC",
+    "source": "2026-12 fix: only an explicit PC request is a pc_task",
+    "context": {
+      "pcPaired": true,
+      "pcOnline": true,
+      "webSearch": true
+    },
+    "user": "on my pc, open youtube in chrome and play MrBeast's latest video",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "pc_task",
+            "args": {
+              "goal": "open YouTube in Chrome and play MrBeast's latest video",
+              "kind": "browser"
+            }
+          }
+        ]
+      },
+      {
+        "text": "Done on your PC, sir."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "Playing MrBeast's latest video on YouTube in Chrome."
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "pc_task",
+          "kind": "browser"
+        }
+      ],
+      "offered": ["pc_task"]
+    },
+    "live": {
+      "firstTool": "pc_task",
+      "firstArgs": {
+        "kind": "browser"
+      }
+    }
+  },
+  {
+    "name": "'send that page to Papa by SMS' sent as words only is refused before any card",
+    "source": "device run 2026-12-17 on SM-E156B: a card 'Send to Papa on SMS?' with only \"Here is the calculator you asked for.\" (docs/STATUS.md)",
+    "context": {},
+    "history": [
+      {
+        "role": "user",
+        "content": "make a calculator using html"
+      },
+      {
+        "role": "assistant",
+        "content": "Made the web page \"Calculator\"."
+      }
+    ],
+    "user": "send that page to Papa by SMS",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "text": "Here is the calculator you asked for.",
+              "app": "sms"
+            }
+          }
+        ]
+      },
+      {
+        "text": "I couldn't send the page by SMS, sir."
+      }
+    ],
+    "expect": {
+      "specs": [],
+      "dispatched": 0,
+      "reply": "only attach a file on WhatsApp"
+    }
+  },
+  {
+    "name": "'send my holiday photos' sent as words only is refused, then the user picks them",
+    "source": "device run 2026-12-17 on SM-E156B: a card 'Send to Papa on WhatsApp?' with only \"Here are my holiday photos.\" (docs/STATUS.md); the pick_photos turn after the refusal is constructed, not live-observed",
+    "context": {},
+    "user": "send my holiday photos to Papa on WhatsApp",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "text": "Here are my holiday photos."
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "pick_photos": true
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "I opened WhatsApp with 3 photos attached for Papa. It isn't sent yet: check it's Papa's chat and tap Send.",
+        "data": {
+          "attached": "3 photos",
+          "sent": false
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "message",
+          "to": "Papa",
+          "text": "",
+          "pickPhotos": true
+        }
+      ],
+      "reply": "attached"
+    },
+    "live": {
+      "firstTool": "send_message",
+      "firstArgs": {
+        "pick_photos": true
+      }
+    }
+  },
+  {
+    "name": "'send my holiday photos' as a phone task is refused and goes through the photo picker",
+    "source": "device run 2026-12-17 on SM-E156B: \"send my holiday photos to Papa on WhatsApp\" became a phone task's consent card (docs/STATUS.md); the turns after the refusal are constructed, not live-observed",
+    "context": {},
+    "user": "send my holiday photos to Papa on WhatsApp",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "phone_task",
+            "args": {
+              "goal": "Open WhatsApp, open Papa's chat and attach the holiday photos from the gallery",
+              "consequence": "external"
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "pick_photos": true
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "I opened WhatsApp with 2 photos attached for Papa. It isn't sent yet: check it's Papa's chat and tap Send.",
+        "data": {
+          "attached": "2 photos",
+          "sent": false
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "message",
+          "to": "Papa",
+          "pickPhotos": true
+        }
+      ],
+      "reply": "attached"
+    },
+    "live": {
+      "firstTool": "send_message",
+      "firstArgs": {
+        "pick_photos": true
+      }
+    }
+  },
+  {
+    "name": "the words that go with photos are sent in their own message once the photos are attached",
+    "source": "constructed from the ultrareview of 2026-12-19: the file guard judged the whole request, so the words it told the model to send separately were refused",
+    "context": {},
+    "user": "send Papa the photos on WhatsApp and tell him I'm on my way",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "pick_photos": true
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "text": "I'm on my way"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The photos are attached for Papa: tap Send in WhatsApp. I also sent him \"I'm on my way\"."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "I opened WhatsApp with 2 photos attached for Papa. It isn't sent yet: check it's Papa's chat and tap Send.",
+        "data": {
+          "attached": "2 photos",
+          "sent": false
+        }
+      },
+      {
+        "ok": true,
+        "summary": "Sent to Papa on WhatsApp.",
+        "verification": {
+          "status": "verified",
+          "method": "chat_readback"
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "message",
+          "to": "Papa",
+          "pickPhotos": true
+        },
+        {
+          "type": "message",
+          "to": "Papa",
+          "text": "I'm on my way"
+        }
+      ]
+    }
+  },
+  {
+    "name": "another part of a file request still runs as a phone task",
+    "source": "constructed from the ultrareview of 2026-12-19: battery saver was refused as if it were the page",
+    "context": {},
+    "history": [
+      {
+        "role": "user",
+        "content": "make a calculator using html"
+      },
+      {
+        "role": "assistant",
+        "content": "Made the web page \"Calculator\" (artifact calc01)."
+      }
+    ],
+    "user": "send that page to Papa on WhatsApp, then turn on battery saver in Settings",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "file": "calc01"
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "phone_task",
+            "args": {
+              "goal": "Turn on battery saver in Settings",
+              "consequence": "change"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The page is attached for Papa: tap Send in WhatsApp. Battery saver is on."
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "I opened WhatsApp with Calculator.html attached for Papa. It isn't sent yet: check it's Papa's chat and tap Send.",
+        "data": {
+          "attached": "Calculator.html",
+          "sent": false
+        }
+      },
+      {
+        "ok": true,
+        "summary": "Battery saver is on.",
+        "data": {
+          "verificationReceipt": "r1"
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "message",
+          "to": "Papa",
+          "file": "calc01"
+        },
+        {
+          "type": "phone_task",
+          "goal": "Turn on battery saver in Settings"
+        }
+      ]
+    }
+  },
+  {
+    "name": "'send that page' as a phone task is refused and goes as the artifact's file",
+    "source": "constructed: the phone-task file guard (device run 2026-12-17) must keep a page JARVIS made on the artifact path",
+    "context": {},
+    "history": [
+      {
+        "role": "user",
+        "content": "make a calculator using html"
+      },
+      {
+        "role": "assistant",
+        "content": "Made the web page \"Calculator\" (artifact calc01)."
+      }
+    ],
+    "user": "send that page to Papa on WhatsApp",
+    "model": [
+      {
+        "toolCalls": [
+          {
+            "name": "phone_task",
+            "args": {
+              "goal": "Share the Calculator page with Papa on WhatsApp",
+              "consequence": "external"
+            }
+          }
+        ]
+      },
+      {
+        "toolCalls": [
+          {
+            "name": "send_message",
+            "args": {
+              "to": "Papa",
+              "file": "calc01"
+            }
+          }
+        ]
+      }
+    ],
+    "results": [
+      {
+        "ok": true,
+        "summary": "I opened WhatsApp with Calculator.html attached for Papa. It isn't sent yet: check it's Papa's chat and tap Send.",
+        "data": {
+          "attached": "Calculator.html",
+          "sent": false
+        }
+      }
+    ],
+    "expect": {
+      "specs": [
+        {
+          "type": "message",
+          "to": "Papa",
+          "file": "calc01"
+        }
+      ],
+      "reply": "attached"
+    }
+  }
+]
