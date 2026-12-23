@@ -7,13 +7,19 @@
 import { useEffect, useRef } from "react";
 import { ribbonParams } from "./photonicRibbonState";
 
+// Dimmer than the first design: the conversation sits over this, and a bright
+// centre band read as strange behind the words (owner report 2026-12-23).
 const STRANDS = [
-  { color: "232,238,245", alpha: 0.95, width: 2.6, phase: 0, freq: 1 },
-  { color: "56,189,248", alpha: 0.85, width: 3.4, phase: 1.3, freq: 1.18 },
-  { color: "37,99,235", alpha: 0.8, width: 4.6, phase: 2.6, freq: 0.86 },
-  { color: "125,211,252", alpha: 0.5, width: 1.6, phase: 4.1, freq: 1.42 },
-  { color: "191,219,254", alpha: 0.38, width: 1.2, phase: 5.4, freq: 0.64 },
+  { color: "232,238,245", alpha: 0.55, width: 2.2, phase: 0, freq: 1 },
+  { color: "56,189,248", alpha: 0.5, width: 2.8, phase: 1.3, freq: 1.18 },
+  { color: "37,99,235", alpha: 0.45, width: 3.8, phase: 2.6, freq: 0.86 },
+  { color: "125,211,252", alpha: 0.3, width: 1.4, phase: 4.1, freq: 1.42 },
+  { color: "191,219,254", alpha: 0.22, width: 1.1, phase: 5.4, freq: 0.64 },
 ];
+// Path steps per strand edge. 90 with shadowBlur at full DPR made mid phones
+// hang (owner report); 44 steps + no shadow + capped DPR looks the same at
+// this alpha and costs a fraction.
+const STEPS = 44;
 
 function draw(ctx, w, h, t, status, vertical, level) {
   const p = ribbonParams(status);
@@ -28,8 +34,8 @@ function draw(ctx, w, h, t, status, vertical, level) {
     // Filled caustic band between two phase-shifted edges, then a bright spine.
     const edge = (sign) => {
       ctx.beginPath();
-      for (let i = 0; i <= 90; i++) {
-        const u = i / 90;
+      for (let i = 0; i <= STEPS; i++) {
+        const u = i / STEPS;
         const taper = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.55;
         const wave =
           Math.sin(u * Math.PI * 2 * 1.35 * s.freq + t * p.speed + s.phase) * 0.72 +
@@ -45,8 +51,8 @@ function draw(ctx, w, h, t, status, vertical, level) {
     };
     edge(1);
     // close back along the other edge
-    for (let i = 90; i >= 0; i--) {
-      const u = i / 90;
+    for (let i = STEPS; i >= 0; i--) {
+      const u = i / STEPS;
       const taper = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.55;
       const wave =
         Math.sin(u * Math.PI * 2 * 1.35 * s.freq + t * p.speed + s.phase) * 0.72 +
@@ -67,8 +73,8 @@ function draw(ctx, w, h, t, status, vertical, level) {
     grad.addColorStop(0.78, `rgba(${s.color},${s.alpha * 0.34})`);
     grad.addColorStop(1, `rgba(${s.color},0)`);
     ctx.fillStyle = grad;
-    ctx.shadowColor = `rgba(${s.color},0.75)`;
-    ctx.shadowBlur = p.glow;
+    // No shadowBlur: it is the most expensive canvas op on phone GPUs and the
+    // gradient already gives the glow.
     ctx.fill();
     // Bright spine down the middle of the band.
     edge(0);
@@ -76,7 +82,6 @@ function draw(ctx, w, h, t, status, vertical, level) {
     ctx.lineWidth = s.width;
     ctx.stroke();
   }
-  ctx.shadowBlur = 0;
   if (p.pulse) {
     // Thinking: a bright packet travels the ribbon.
     const u = (t * 0.22) % 1;
@@ -113,7 +118,7 @@ export default function PhotonicRibbon({ status = "idle", vertical = false, paus
     let raf = 0;
     let level = 1;
     const resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.25, window.devicePixelRatio || 1);
       const rect = canvas.getBoundingClientRect();
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
@@ -121,9 +126,13 @@ export default function PhotonicRibbon({ status = "idle", vertical = false, paus
     resize();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
+    let lastDraw = 0;
     const frame = (now) => {
       raf = requestAnimationFrame(frame);
       if (pausedRef.current || document.hidden) return;
+      // ~30 fps is plenty for a slow aurora and halves the GPU work.
+      if (!reduced && now - lastDraw < 33) return;
+      lastDraw = now;
       const statusNow = stateRef.current;
       const target =
         statusNow === "speaking"

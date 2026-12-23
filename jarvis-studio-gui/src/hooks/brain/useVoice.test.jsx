@@ -439,17 +439,19 @@ describe("hands-free with earbuds", () => {
     const { onReplySpoken } = props.sendMessage.mock.calls.at(-1)[4];
     const before = mic.starts;
     await act(async () => onReplySpoken());
-    return mic.starts > before;
+    // Continuous session: the mic may already have reopened as the turn ended.
+    return mic.starts > before || props.listeningRef.current;
   }
 
-  it("keeps the mic open longer after a reply, without conversation mode", async () => {
+  it("keeps the mic open after a reply in a continuous session", async () => {
     await rerender({ handsFree: EARBUDS });
     expect(await replyReadOut()).toBe(true);
-    expect(mic.noSpeechMs).toBe(8000);
+    // Session window: silence alone never ends the conversation.
+    expect(mic.noSpeechMs).toBe(30000);
   });
 
-  it("leaves the follow-up to conversation mode on the loudspeaker", async () => {
+  it("reopens the mic on the loudspeaker too: continuous is the default", async () => {
     await rerender({ handsFree: { bargeIn: false, followUp: false, followUpMs: 5000 } });
-    expect(await replyReadOut()).toBe(false);
+    expect(await replyReadOut()).toBe(true);
   });
 });

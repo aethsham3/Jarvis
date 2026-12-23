@@ -19,6 +19,8 @@
          this permission is unused; without it we fall back to TYPE_APPLICATION_OVERLAY,
          which requires this SYSTEM_ALERT_WINDOW ("draw over other apps") grant. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- "Hey Jarvis" from the background: full-screen notification brings the sheet up. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

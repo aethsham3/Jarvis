@@ -182,10 +182,7 @@ function exhausted(
   // The quota sentence is only true when quota is the reason: offline, or every route
   // parked over a rejected key, says what actually stops the turn.
   if (isOffline()) return new ExhaustedError(OFFLINE_REPLY, lastError);
-  if (
-    routes.length &&
-    routes.every((r) => rejectedKeys.has(routeKey(r)) && !quota.usable(r))
-  ) {
+  if (routes.length && routes.every((r) => rejectedKeys.has(routeKey(r)) && !quota.usable(r))) {
     return new ExhaustedError(KEY_REJECTED_REPLY, lastError);
   }
   // Leave a trace. "I've used up the free quota on every model I can reach" is the
@@ -492,7 +489,7 @@ export async function chatOverLadder(
 
 /** When a chat call hasn't answered by then, a second model is asked in parallel. Typical
  *  turns answer in 1.5–2.5s (measured 2026-09-26). */
-const HEDGE_AFTER_MS = 6_000;
+const HEDGE_AFTER_MS = 2_500; // owner wants fast answers: ask the next model sooner (2026-12-23)
 
 /** An AbortController that also aborts when `parent` does. */
 function linkedAbort(parent?: AbortSignal): AbortController {

@@ -93,8 +93,8 @@ describe("stuck-listener recovery", () => {
     const { l } = makeListener();
     const fetchClip = (l as unknown as { fetchClip: () => Promise<unknown> }).fetchClip.bind(l);
     const pending = fetchClip();
-    // Past CLIP_WAIT_MS (19 s) plus the last poll's own 3 s bound.
-    await vi.advanceTimersByTimeAsync(25_000);
+    // Past CLIP_WAIT_MS (24 s) plus the last poll's own 3 s bound.
+    await vi.advanceTimersByTimeAsync(30_000);
     await expect(pending).resolves.toBeUndefined();
   });
 });

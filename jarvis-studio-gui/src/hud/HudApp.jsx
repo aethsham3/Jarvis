@@ -380,78 +380,21 @@ export function JarvisHUD({
       data-voice-state={shownStatus}
     >
       <header className="home-top">
-        {!IS_MOBILE && (
-          <div className="ph-menu-wrap">
-            <button
-              type="button"
-              className="ph-icon-btn ph-glass"
-              aria-label="Open menu"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              <Icon name="menu" size={19} />
-            </button>
-            {menuOpen && (
-              <nav className="ph-menu ph-glass" aria-label="Menus">
-                {NAV.map((n) => (
-                  <button
-                    key={n.id}
-                    type="button"
-                    className={openNav[n.id][0] ? "is-on" : ""}
-                    data-gesture-safe="true"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      openNav[n.id][1]();
-                    }}
-                  >
-                    <Icon name={n.icon} size={16} />
-                    <span>{n.label}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpenHandsFree();
-                  }}
-                >
-                  <Icon name="hand" size={16} />
-                  <span>Activities</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={agentMode}
-                  title={
-                    agentMode
-                      ? "Agent mode: each request goes to a specialist agent."
-                      : "Simple mode. Click for agent mode."
-                  }
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onToggleAgents();
-                  }}
-                >
-                  <Icon name="robot" size={16} />
-                  <span>Agents</span>
-                  <span className="ph-menu-state">{agentMode ? "On" : "Off"}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={cardsOpen}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCardsOpen(!cardsOpen);
-                  }}
-                >
-                  <Icon name="activity" size={16} />
-                  <span>Cards</span>
-                  <span className="ph-menu-state">{cardsOpen ? "On" : "Off"}</span>
-                </button>
-              </nav>
-            )}
-          </div>
-        )}
+        <div className="ph-menu-wrap">
+          <button
+            type="button"
+            className="ph-icon-btn ph-glass"
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              onRefreshConversations?.();
+              setMenuOpen(!menuOpen);
+            }}
+          >
+            <Icon name="menu" size={19} />
+          </button>
+        </div>
         <div className="ph-top-pill ph-glass" role="status">
           <span className="ph-live-dot" aria-hidden="true" />
           <span className="ph-mono-label">
@@ -460,6 +403,157 @@ export function JarvisHUD({
         </div>
         <HeaderTools direct={IS_MOBILE}>{toolbar}</HeaderTools>
       </header>
+      {/* Hamburger drawer (ChatGPT style): New Chat, the old chats, then the
+          rest — Settings, Memory, Voice, Cards and sensible extras. */}
+      {menuOpen && (
+        <>
+          <button
+            type="button"
+            className="ph-drawer-scrim"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+          />
+          <nav className="ph-drawer" aria-label="Menu">
+            <div className="ph-drawer-head">
+              <span className="ph-mono-label">J.A.R.V.I.S.</span>
+              <button
+                type="button"
+                className="ph-icon-btn ph-glass"
+                aria-label="Close menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="ph-drawer-new"
+              onClick={() => {
+                setMenuOpen(false);
+                onNewChat?.();
+              }}
+            >
+              <Icon name="plus" size={17} />
+              <span>New Chat</span>
+            </button>
+            <div className="ph-drawer-label">Recent chats</div>
+            {conversations.length === 0 && <p className="ph-drawer-empty">No saved chats yet.</p>}
+            {conversations.map((cv) => (
+              <button
+                key={cv.id}
+                type="button"
+                className="ph-drawer-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenConversation?.(cv.id);
+                }}
+              >
+                <Icon name="chat" size={16} />
+                <span className="ph-drawer-chat-title">{cv.title || cv.preview || "Chat"}</span>
+              </button>
+            ))}
+            <div className="ph-drawer-label">JARVIS</div>
+            {NAV.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                className="ph-drawer-item"
+                data-gesture-safe="true"
+                onClick={() => {
+                  setMenuOpen(false);
+                  openNav[n.id][1]();
+                }}
+              >
+                <Icon name={n.icon} size={16} />
+                <span>{n.label}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="ph-drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenSettings("voice");
+              }}
+            >
+              <Icon name="mic" size={16} />
+              <span>Voice</span>
+            </button>
+            <button
+              type="button"
+              className="ph-drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenSettings();
+              }}
+            >
+              <Icon name="settings" size={16} />
+              <span>Settings</span>
+            </button>
+            <button
+              type="button"
+              className="ph-drawer-item"
+              aria-pressed={cardsOpen}
+              onClick={() => {
+                setMenuOpen(false);
+                setCardsOpen(!cardsOpen);
+              }}
+            >
+              <Icon name="activity" size={16} />
+              <span>Cards</span>
+              <span className="ph-drawer-state">{cardsOpen ? "On" : "Off"}</span>
+            </button>
+            <button
+              type="button"
+              className="ph-drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenHandsFree();
+              }}
+            >
+              <Icon name="hand" size={16} />
+              <span>Activities</span>
+            </button>
+            <button
+              type="button"
+              className="ph-drawer-item"
+              aria-pressed={agentMode}
+              onClick={() => {
+                setMenuOpen(false);
+                onToggleAgents();
+              }}
+            >
+              <Icon name="robot" size={16} />
+              <span>Agents</span>
+              <span className="ph-drawer-state">{agentMode ? "On" : "Off"}</span>
+            </button>
+            {onOpenTasks && (
+              <button
+                type="button"
+                className="ph-drawer-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenTasks();
+                }}
+              >
+                <Icon name="history" size={16} />
+                <span>Tasks</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="ph-drawer-item"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenSettings("doctor");
+              }}
+            >
+              <Icon name="wrench" size={16} />
+              <span>Check &amp; fix setup</span>
+            </button>
+          </nav>
+        </>
+      )}
 
       <main className="home-main" ref={mainRef}>
         {IS_MOBILE ? (

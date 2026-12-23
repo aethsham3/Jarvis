@@ -20,26 +20,26 @@ describe("speechEnd", () => {
   const endOf = (levels: number[], noSpeechTicks?: number) =>
     speechEnd(levels.slice(0, endsAt(levels, noSpeechTicks) + 1), noSpeechTicks);
 
-  it("ends 1.4 s after the speaker stops, not before", () => {
+  it("ends 2.2 s after the speaker stops, not before", () => {
     const levels = [...room(5), ...talk(20), ...room(30)];
-    expect(endsAt(levels)).toBe(5 + 20 - 1 + 14);
-    expect(endOf(levels)).toEqual({ heard: true, silenceMs: 1400 });
+    expect(endsAt(levels)).toBe(5 + 20 - 1 + 22);
+    expect(endOf(levels)).toEqual({ heard: true, silenceMs: 2200 });
   });
   it("hears a command that starts the instant the mic opens", () => {
     const at = endsAt([...talk(20), ...room(30)]);
-    expect(at).toBeGreaterThanOrEqual(20 + 11);
-    expect(at).toBeLessThanOrEqual(20 + 14);
+    expect(at).toBeGreaterThanOrEqual(20 + 19);
+    expect(at).toBeLessThanOrEqual(20 + 22);
   });
   it("waits through a short pause", () => {
     const first = [...room(5), ...talk(10), ...room(10), ...talk(10)];
-    expect(endsAt([...first, ...room(30)])).toBeGreaterThan(first.length);
+    expect(endsAt([...first, ...room(40)])).toBeGreaterThan(first.length);
   });
-  it("lets a first pause of 1.2 s go by, and waits 2 s once the speaker went on", () => {
+  it("lets a first pause of 1.2 s go by, and waits 3.2 s once the speaker went on", () => {
     // "turn on the torch … and set an alarm" (2026-12-04): the 1.4 s window plus a word's
     // fade was borderline, and one cut pause ran half the chain.
-    const levels = [...room(5), ...talk(10), ...room(12), ...talk(10), ...room(30)];
-    expect(endsAt(levels)).toBe(5 + 10 + 12 + 10 - 1 + 20);
-    expect(endOf(levels)).toEqual({ heard: true, silenceMs: 2000 });
+    const levels = [...room(5), ...talk(10), ...room(12), ...talk(10), ...room(40)];
+    expect(endsAt(levels)).toBe(5 + 10 + 12 + 10 - 1 + 32);
+    expect(endOf(levels)).toEqual({ heard: true, silenceMs: 3200 });
   });
   it("after a resume, 1.2 s and 1.8 s pauses between the parts of a chain go by", () => {
     const parts = [
@@ -52,11 +52,11 @@ describe("speechEnd", () => {
       ...room(18), // 1.8 s
       ...talk(10),
     ];
-    expect(endsAt([...parts, ...room(30)])).toBe(parts.length - 1 + 20);
+    expect(endsAt([...parts, ...room(40)])).toBe(parts.length - 1 + 32);
   });
   it("doesn't take a breath inside a phrase for a resume", () => {
     const parts = [...room(5), ...talk(10), ...room(3), ...talk(10)]; // 300 ms
-    expect(endsAt([...parts, ...room(30)])).toBe(parts.length - 1 + 14);
+    expect(endsAt([...parts, ...room(30)])).toBe(parts.length - 1 + 22);
   });
   it("gives up after 8 s of nothing, ignoring a single blip", () => {
     const levels = [...room(30), 0.2, ...room(70)];
@@ -266,7 +266,10 @@ it("says why transcription failed in plain words, never the provider's JSON", as
     (e: unknown) => e,
   );
   expect(sttErrorText(rejected)).toBe("Groq rejected the API key — check it in Settings.");
-  vi.stubGlobal("fetch", vi.fn(async () => new Response('{"error":"x"}', { status: 429 })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response('{"error":"x"}', { status: 429 })),
+  );
   const limited = await transcribe(new Blob(["x"]), { groqKey: "gsk_a" }).catch((e: unknown) => e);
   expect(sttErrorText(limited)).not.toMatch(/[{}"]/);
   expect(sttErrorText(new Error("Network request to api.groq.com failed: boom"))).toMatch(

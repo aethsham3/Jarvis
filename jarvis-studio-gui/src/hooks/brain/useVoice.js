@@ -38,6 +38,16 @@ const CHAIN_NO_SPEECH_MS = 4_000;
 // said in it closes it quietly, and nothing is sent or transcribed. The core decides it
 // (`handsFree.followUpMs`: longer with earbuds in); this is for when it isn't given.
 const FOLLOW_UP_NO_SPEECH_MS = 5_000;
+// Continuous session (owner 2026-12-23): one tap / wake / assistant press starts
+// a conversation that keeps the mic coming back after every reply and after
+// silent windows, until the user ends it (Stop, closing the sheet, or saying
+// "stop listening" / "bas karo"). A silent window is long, and silence alone
+// never ends the session.
+const SESSION_NO_SPEECH_MS = 30_000;
+const STOP_SESSION =
+  /^(stop listening|stop the conversation|bas karo|band karo|chup ho jao|ruk jao)[.!]?$/i;
+const YES_WORDS = /\b(yes|yeah|yep|haan|han|ha|ok|okay|send|bhej do|bhejo|kar do|allow|confirm)\b/i;
+const NO_WORDS = /\b(no|nope|nahi|nahin|mat|cancel|stop|deny|rehne do)\b/i;
 /** Said and shown when the mic was opened and nothing came of it. */
 export const NOT_HEARD = "Didn't catch that.";
 /** The warning's button for a refused microphone: JARVIS's own page in Android settings. */
@@ -123,6 +133,9 @@ export function useVoice({
   speak,
   status,
   handsFree,
+  phoneApproval,
+  resolvePhoneApproval,
+  spokenTurnRef,
 }) {
   const micRef = useRef(null); // MicRecorder (push-to-talk)
   const listenGenerationRef = useRef(0);
@@ -137,9 +150,23 @@ export function useVoice({
   const cutInRef = useRef(false);
   // Read when a reply finishes: the setting at that moment, not when the turn began.
   const conversationRef = useRef(false);
+  // Continuous is the Settings default, so an unset voiceMode means continuous
+  // too (it used to read as off until Settings was saved once).
+  const continuous =
+    Boolean(stored.conversationMode) || !stored.voiceMode || stored.voiceMode === "continuous";
   useEffect(() => {
-    conversationRef.current = Boolean(stored.conversationMode) || stored.voiceMode === "continuous";
-  }, [stored.conversationMode, stored.voiceMode]);
+    conversationRef.current = continuous;
+  }, [continuous]);
+  // One tap starts a session; it runs until the user ends it (see above).
+  const sessionRef = useRef(false);
+  // A wake with no command while the app was hidden: open the mic on return.
+  const pendingWakeOnlyRef = useRef(false);
+  // A message/call approval being answered by voice (see the effect below).
+  const approvalRef = useRef(null);
+  const resolveApprovalRef = useRef(resolvePhoneApproval);
+  useEffect(() => {
+    resolveApprovalRef.current = resolvePhoneApproval;
+  }, [resolvePhoneApproval]);
   // The hands-free decision for the route now (useHandsFree): the follow-up window and
   // barge-in. Without one, conversation mode alone opens a 5 s window, as before.
   const handsFreeRef = useRef(handsFree);
@@ -153,8 +180,10 @@ export function useVoice({
   // chain cut by a pause; finishListen sends it with what this recording hears.
   // `followUp`: the window after a spoken reply (FOLLOW_UP_NO_SPEECH_MS).
   const startListen = useCallback(
-    async ({ autoSend, chain, followUp } = {}) => {
-      if (busyRef.current || listeningRef.current || listenStartingRef.current) return false;
+    async ({ autoSend, chain, followUp, approval } = {}) => {
+      // An approval answer is listened for while its turn is busy waiting on it.
+      if ((busyRef.current && !approval) || listeningRef.current || listenStartingRef.current)
+        return false;
       if (!stored.groqKey && !stored.vertexSaJson) {
         pushWarning(
           "Voice input needs either a Vertex AI Service Account or Groq API key. Add one in Settings.",
@@ -174,6 +203,7 @@ export function useVoice({
         listeningRef.current = true;
         chainRef.current = chain || null;
         followUpRef.current = Boolean(followUp);
+        if (approval) approvalRef.current = approval;
         setStatus("listening");
         // The user talks for a few seconds: time enough to open the model's connection.
         warmUp?.();
@@ -183,7 +213,9 @@ export function useVoice({
             chain
               ? CHAIN_NO_SPEECH_MS
               : followUp
-                ? (handsFreeRef.current?.followUpMs ?? FOLLOW_UP_NO_SPEECH_MS)
+                ? sessionRef.current && conversationRef.current
+                  ? SESSION_NO_SPEECH_MS
+                  : (handsFreeRef.current?.followUpMs ?? FOLLOW_UP_NO_SPEECH_MS)
                 : undefined,
           );
         // Tap-to-talk needs a second tap to send. If it never comes, listeningRef
@@ -248,6 +280,12 @@ export function useVoice({
   // hidden WebView can't record).
   const sendHeard = useCallback(
     async (text, heard, cut) => {
+      if (STOP_SESSION.test((text || "").trim())) {
+        sessionRef.current = false;
+        setStatus("idle");
+        void speak?.("Okay, I have stopped listening.");
+        return;
+      }
       if (cut && endsOnJoiner(text)) {
         if (await startListen({ autoSend: true, chain: text })) return;
         text = joinChain(text, ""); // the mic wouldn't open: the first part alone
@@ -260,14 +298,26 @@ export function useVoice({
       // Appends the user bubble + asks the brain.
       await sendMessage(text, undefined, undefined, false, {
         onReplySpoken: () => {
-          const hf = handsFreeRef.current;
-          const open = hf ? hf.followUp : conversationRef.current;
+          // Continuous used to be ignored whenever a handsFree decision existed
+          // (it always does): the mic never came back and every message needed
+          // a tap (owner 2026-12-23).
+          const open =
+            (sessionRef.current && conversationRef.current) || handsFreeRef.current?.followUp;
           if (open && document.visibilityState === "visible")
             void startListen({ autoSend: true, followUp: true });
         },
       });
+      // Reply muted, failed or cut: a live session still gets its mic back.
+      if (
+        sessionRef.current &&
+        conversationRef.current &&
+        !listeningRef.current &&
+        !busyRef.current &&
+        document.visibilityState === "visible"
+      )
+        void startListen({ autoSend: true, followUp: true });
     },
-    [startListen, sendMessage, setStatus, voiceMarksRef],
+    [startListen, sendMessage, setStatus, voiceMarksRef, speak, listeningRef, busyRef],
   );
 
   // Stop recording, transcribe, and send the recognised text as a turn. `end`: how the
@@ -308,6 +358,21 @@ export function useVoice({
           pushWarning("Transcription failed: " + sttErrorText(e));
         }
       }
+      // A voice approval answer: yes sends, no cancels, anything else asks once
+      // more. The card stays tappable the whole time.
+      const approval = approvalRef.current;
+      if (approval) {
+        approvalRef.current = null;
+        const said = (text || "").trim();
+        if (YES_WORDS.test(said) && !NO_WORDS.test(said)) resolveApprovalRef.current?.("allow");
+        else if (NO_WORDS.test(said)) resolveApprovalRef.current?.("deny");
+        else if (!approval.askedAgain) {
+          approval.askedAgain = true;
+          await speak?.("Haan ya nahi? Say yes to send, or no to cancel.");
+          void startListen({ autoSend: true, approval });
+        }
+        return;
+      }
       // An auto-send may have heard nothing: don't send what Whisper invents for silence.
       // "Okay" answers a question when someone did speak, but is never the rest of a chain.
       if ((auto || chain) && isNoiseTranscript(text, !chain && end?.heard === true)) text = "";
@@ -324,6 +389,17 @@ export function useVoice({
         },
         auto,
       );
+      // Silence in a continuous session: open the mic again. Only the user ends it.
+      if (
+        !text &&
+        followUp &&
+        sessionRef.current &&
+        conversationRef.current &&
+        document.visibilityState === "visible"
+      ) {
+        void startListen({ autoSend: true, followUp: true });
+        return;
+      }
       // The mic was opened and nothing came of it: say so, rather than go quiet (a failed
       // transcription has already said why). Not for a follow-up window, which closes
       // quietly when nothing is said in it.
@@ -337,6 +413,7 @@ export function useVoice({
       stored.vertexSaJson,
       stored.speechLanguages,
       sendHeard,
+      startListen,
       pushWarning,
       listeningRef,
       setStatus,
@@ -352,8 +429,19 @@ export function useVoice({
   // Tap-to-talk: tap to start; it sends when you stop talking, or on a second tap.
   const triggerListen = useCallback(() => {
     if (listeningRef.current) finishListen();
-    else startListen({ autoSend: true });
+    else {
+      sessionRef.current = true; // one tap: talk until the user ends it
+      void startListen({ autoSend: true });
+    }
   }, [startListen, finishListen, listeningRef]);
+
+  /** The user ends the conversation: Stop button, closing the sheet. */
+  const stopVoiceSession = useCallback(() => {
+    sessionRef.current = false;
+    pendingWakeOnlyRef.current = false;
+    approvalRef.current = null;
+    void cancelListen();
+  }, [cancelListen]);
 
   // A voice request that comes while JARVIS is busy (the assistant button, "Hey Jarvis"):
   // a reply being spoken stops, so the request can be heard; a turn still working says
@@ -425,11 +513,20 @@ export function useVoice({
     takeBargeInRef.current = takeBargeIn;
   }, [takeBargeIn]);
   const bargeRef = useRef(null); // one BargeInWatch for the app's life
-  const bargeIn = handsFree?.bargeIn === true;
+  // Barge-in also on the loudspeaker in continuous mode: the echo guard
+  // (elevenTts.echoGuardOnset) requires sustained speech well above JARVIS's
+  // own output, so talking over a reply stops it and is heard.
+  const bargeIn = handsFree?.bargeIn === true || continuous;
   useEffect(() => {
     bargeRef.current ??= new BargeInWatch({
       onset: echoGuardOnset,
       onBargeIn: (recorder, levels) => {
+        // A tap/wake recording already owns the mic: drop this one quietly,
+        // without stopping a reply nobody cut in on.
+        if (listeningRef.current || listenStartingRef.current || wakeCaptureRef.current) {
+          recorder.cancel();
+          return;
+        }
         setVoiceState("interrupted");
         webSpeechTTS.stop();
         void takeBargeInRef.current(recorder, levels);
@@ -445,7 +542,7 @@ export function useVoice({
     sync();
     document.addEventListener("visibilitychange", sync);
     return () => document.removeEventListener("visibilitychange", sync);
-  }, [status, bargeIn]);
+  }, [status, bargeIn, listeningRef, listenStartingRef, wakeCaptureRef]);
   useEffect(() => () => bargeRef.current?.stop(), []);
 
   // The phone's assistant button (AssistInbox.kt): JARVIS comes forward already listening,
@@ -482,7 +579,10 @@ export function useVoice({
       const fresh = Date.now() - assistPressRef.current < 20_000;
       assistPressRef.current = 0;
       if (!fresh) return;
-      if (await freeToListen()) void startListen({ autoSend: true });
+      if (await freeToListen()) {
+        sessionRef.current = true;
+        void startListen({ autoSend: true });
+      }
     };
     void tick();
     const id = setInterval(tick, 500);
@@ -494,9 +594,13 @@ export function useVoice({
   }, [secretsReady, startListen, freeToListen, brainRef]);
 
   // Leave the sheet: `full` opens the whole app, otherwise back to the app it covered.
-  const leaveAssist = useCallback(async (full = false) => {
-    setAssistCompact(await closeAssist(full));
-  }, []);
+  const leaveAssist = useCallback(
+    async (full = false) => {
+      if (!full) stopVoiceSession(); // closing the sheet ends the conversation
+      setAssistCompact(await closeAssist(full));
+    },
+    [stopVoiceSession],
+  );
 
   // ── "Hey Jarvis" wake word (on-device openWakeWord via tauri-plugin-phone) ──
   // Runs whenever the toggle is on and a transcription credential exists. The
@@ -570,6 +674,7 @@ export function useVoice({
             // so a command that stops on a joiner listens on for the rest (sendHeard).
             onCommand: (text, heard) => {
               setWakeTriggered((n) => n + 1);
+              sessionRef.current = true;
               void wakeHandlersRef.current?.sendHeard(text, heard, true);
             },
             onError: (msg) => pushWarning(`Wake word: ${msg}`),
@@ -580,7 +685,16 @@ export function useVoice({
                 OPEN_PERMISSIONS,
               ),
             // "Hey Jarvis" and a pause: open the mic for the command, as a tap would.
-            onWakeOnly: () => void wakeHandlersRef.current?.startListen({ autoSend: true }),
+            onWakeOnly: () => {
+              sessionRef.current = true;
+              // Hidden (background wake, surface refused): a WebView mic opened
+              // now hears nothing. Wait for the app to come forward.
+              if (document.visibilityState === "hidden") {
+                pendingWakeOnlyRef.current = true;
+                return;
+              }
+              void wakeHandlersRef.current?.startListen({ autoSend: true });
+            },
           }
         : null;
     syncWakeWord(wanted);
@@ -597,8 +711,47 @@ export function useVoice({
     setStatus,
   ]);
 
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !pendingWakeOnlyRef.current) return;
+      pendingWakeOnlyRef.current = false;
+      void startListen({ autoSend: true });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [startListen]);
+
+  // Message/call confirmation by voice (owner 2026-12-23): when the request was
+  // spoken (or a session is live), ask out loud and open the mic for yes/no —
+  // no tap. Typed requests keep the card only.
+  const approvalKey =
+    phoneApproval &&
+    phoneApproval.risk === "R2" &&
+    ["message", "call"].includes(phoneApproval.action)
+      ? `${phoneApproval.decisionId ?? phoneApproval.target}:${phoneApproval.action}`
+      : null;
+  const askedApprovalRef = useRef(null);
+  useEffect(() => {
+    if (!approvalKey || askedApprovalRef.current === approvalKey) return;
+    if (!spokenTurnRef?.current && !sessionRef.current) return;
+    askedApprovalRef.current = approvalKey;
+    const target = phoneApproval.target;
+    const question =
+      phoneApproval.action === "message"
+        ? `Shall I send it to ${target}? Say yes or no.`
+        : `Shall I call ${target}? Say yes or no.`;
+    void (async () => {
+      await speak?.(question);
+      void startListen({
+        autoSend: true,
+        approval: { key: approvalKey, askedAgain: false },
+      });
+    })();
+  }, [approvalKey, phoneApproval, speak, startListen, spokenTurnRef]);
+
   return {
     startListen,
+    stopVoiceSession,
     cancelListen,
     finishListen,
     triggerListen,

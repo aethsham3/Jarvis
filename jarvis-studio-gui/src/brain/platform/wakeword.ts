@@ -30,7 +30,7 @@ export function heardWakePhrase(text: string): boolean {
 }
 
 // How long to wait for the clip: the native capture's 15 s ceiling plus slack.
-const CLIP_WAIT_MS = 19000;
+const CLIP_WAIT_MS = 24000; // native capture ceiling is now 20 s
 const POLL_MS = 140; // how often JS asks the native engine "any new detection?" — low
 // enough that a wake is picked up almost immediately (the poll is a cheap atomic read).
 const POLL_STUCK_MS = 3000; // a poll unanswered this long is presumed dropped
@@ -222,7 +222,11 @@ export class WakeWordListener {
     // phone_task, the calendar's ACTION_INSERT fallback, the user leaving the app.
     if (typeof document !== "undefined") {
       this.onVisible = () => {
-        if (!this.on || this.handling || document.hidden) return;
+        if (!this.on || document.hidden) return;
+        // Background timers are throttled: a wake heard off-screen may be
+        // sitting unpolled. Pick it up the moment we are visible again.
+        if (!this.handling) void this.poll();
+        if (this.handling) return;
         // Back from Android's settings, perhaps with the mic now allowed: look, don't ask.
         if (this.micDenied) void this.recheckMic(true);
         else this.kick();

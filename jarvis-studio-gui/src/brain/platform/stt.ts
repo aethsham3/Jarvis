@@ -74,21 +74,19 @@ function pickRecordMime(): string {
 }
 
 const TICK_MS = 100;
-const SILENT_TICKS = 14; // 1.4 s of quiet after speech
+const SILENT_TICKS = 22; // 2.2 s of quiet after speech (1.4 s cut people mid-sentence, owner 2026-12-23)
 // Speech again after this much quiet (400 ms) means the speaker went on to another part
 // ("turn on the torch … and set an alarm"), and from then on it takes LONG_SILENT_TICKS
-// (2 s) of quiet to end: a 1.2 s pause between parts plus a word's fade reached the old
-// 1.4 s and sent half a chain (2026-12-04 audit). The wake capture does the same
-// (CommandCapture in WakePreRoll.kt).
+// (3.2 s) of quiet to end. The wake capture does the same (CommandCapture in WakePreRoll.kt).
 const RESUME_GAP_TICKS = 4;
-const LONG_SILENT_TICKS = 20;
+const LONG_SILENT_TICKS = 32;
 const NO_SPEECH_TICKS = 80; // 8 s with nothing that stands out
 
 /** How a recording ended. */
 export interface SpeechEnd {
   /** Something stood out from the room. False: it ended with nothing said. */
   heard: boolean;
-  /** The quiet it waited for (the per-request timings): 1.4 s, 2 s after a resume, or
+  /** The quiet it waited for (the per-request timings): 2.2 s, 3.2 s after a resume, or
    *  the no-speech limit. */
   silenceMs: number;
 }

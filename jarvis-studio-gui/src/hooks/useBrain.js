@@ -219,7 +219,30 @@ export function useBrain() {
     phoneTaskStopRef,
   ]);
 
+  const models = useModels({ stored, secretsReady, pushWarning });
+  // "Jarvis, apni setting theek karo" (owner 2026-12-23): repair what the app
+  // can repair itself — voice mode back to continuous, wake word on, Hinglish
+  // recognition, unmute, model routes re-checked — and report honestly what
+  // still needs the user (a missing key, a permission). Never touches keys.
+  const selfRepair = useCallback(async () => {
+    const done = [];
+    await sendConfig({
+      voice_mode: "continuous",
+      conversation_mode: true,
+      wake_word: true,
+      speech_languages: "en-hi",
+      hands_free: true,
+      auto_switch_models: true,
+    });
+    done.push("voice continuous, wake word on, Hinglish listening, model fallback on");
+    setMute(false);
+    done.push("unmuted");
+    await models.repairSetup();
+    done.push("connection and keys checked (result in the warning above)");
+    return `Self-repair done: ${done.join("; ")}. If something still does not work, tell me exactly what, and I will check that part.`;
+  }, [sendConfig, setMute, models]);
   const chat = useChatTurns({
+    onSelfRepair: selfRepair,
     brainRef,
     busyRef,
     userInteractedRef,
@@ -332,13 +355,12 @@ export function useBrain() {
     speak,
     status,
     handsFree,
+    phoneApproval: tasks.phoneApproval,
+    resolvePhoneApproval: tasks.resolvePhoneApproval,
+    spokenTurnRef,
   });
   const panels = useDevicePanels({ stored, setStored, pushWarning });
-  const { availableModels, routing, refreshModels, rerankModels, repairSetup } = useModels({
-    stored,
-    secretsReady,
-    pushWarning,
-  });
+  const { availableModels, routing, refreshModels, rerankModels, repairSetup } = models;
 
   const pcVersion = pc.pcVersion;
   const sysInfo = useMemo(() => {
@@ -513,6 +535,7 @@ export function useBrain() {
     activeAgent: chat.activeAgent,
     pickAgent: chat.pickAgent,
     triggerListen: voice.triggerListen,
+    stopVoiceSession: voice.stopVoiceSession,
     stopSpeech,
     stopControl: pc.stopRemoteControl,
     phoneTaskActive: tasks.phoneTaskActive,

@@ -50,15 +50,15 @@ class CommandCapture(seed: ShortArray, private val sampleRate: Int) {
          *  was 880 ms, and 1.2 s between the parts of a chain always cut it). 1.4 s is
          *  tap-to-talk's window (stt.ts). A one-breath command is sent 0.4 s later:
          *  accepted, chained commands matter more. */
-        const val SILENCE_MS = 1_400L
+        const val SILENCE_MS = 2_200L
         /** Speech again after a pause this long: the speaker is going on to another part ... */
         const val RESUME_GAP_MS = 400L
         /** ... so from then on it takes this long a pause to end the command: the speaker
          *  may stop to pick the next part again (2026-12-04). */
-        const val LONG_SILENCE_MS = 2_000L
+        const val LONG_SILENCE_MS = 3_200L
         const val NO_SPEECH_MS = 4_000L
         /** 10 s cut a 12 s chain (2026-12-04); the pre-roll adds up to 3 s to the clip. */
-        const val MAX_MS = 15_000L
+        const val MAX_MS = 20_000L
     }
 
     private val buf = ShortArray(seed.size + (sampleRate * MAX_MS / 1000).toInt()).also { seed.copyInto(it) }

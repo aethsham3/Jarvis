@@ -156,7 +156,58 @@ object AssistInbox {
         try {
             context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         } catch (e: RuntimeException) {
-            markWake(0L)
+            // Keep the wake mark: the notification below can still bring JARVIS up.
+        }
+        // Android often refuses a background activity start silently (no
+        // exception): the wake beeped and then nothing listened or replied
+        // (owner 2026-12-23). A full-screen-intent notification is the
+        // sanctioned way up; it is cancelled the moment the app shows.
+        wakeNotice(context, launch)
+    }
+
+    private const val WAKE_NOTIF_ID = 4202
+    private const val WAKE_CHANNEL_ID = "jarvis_wake_surface"
+
+    private fun wakeNotice(context: Context, launch: Intent) {
+        try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    android.app.NotificationChannel(
+                        WAKE_CHANNEL_ID, "Hey Jarvis",
+                        android.app.NotificationManager.IMPORTANCE_HIGH,
+                    ),
+                )
+            }
+            val pending = android.app.PendingIntent.getActivity(
+                context, 4202,
+                Intent(launch).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notif = androidx.core.app.NotificationCompat.Builder(context, WAKE_CHANNEL_ID)
+                .setSmallIcon(context.applicationInfo.icon)
+                .setContentTitle("JARVIS is listening")
+                .setContentText("Tap to talk")
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                .setCategory(androidx.core.app.NotificationCompat.CATEGORY_CALL)
+                .setFullScreenIntent(pending, true)
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setTimeoutAfter(20_000L)
+                .build()
+            nm.notify(WAKE_NOTIF_ID, notif)
+        } catch (e: RuntimeException) {
+            // No notice is better than a crash in the wake path.
+        }
+    }
+
+    /** The app is on screen: the wake notice has done its job. */
+    fun clearWakeNotice(context: Context) {
+        try {
+            (context.getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager).cancel(WAKE_NOTIF_ID)
+        } catch (e: RuntimeException) {
         }
     }
 
@@ -170,7 +221,7 @@ object AssistInbox {
     fun takeWake(now: Long = SystemClock.elapsedRealtime()): Boolean {
         val at = wakeAt
         wakeAt = 0L
-        return at != 0L && now - at < 3_000L
+        return at != 0L && now - at < 15_000L // cold starts take longer than 3 s
     }
 
     /** True once per press. */

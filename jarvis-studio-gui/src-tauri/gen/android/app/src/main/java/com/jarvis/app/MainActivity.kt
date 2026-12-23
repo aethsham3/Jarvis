@@ -58,6 +58,7 @@ class MainActivity : TauriActivity() {
   override fun onStart() {
     super.onStart()
     AssistInbox.shown = true
+    AssistInbox.clearWakeNotice(this)
   }
 
   override fun onStop() {

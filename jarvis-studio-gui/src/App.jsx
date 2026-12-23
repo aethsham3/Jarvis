@@ -165,6 +165,7 @@ export default function App() {
     clearConversations,
     sendManualLocation,
     triggerListen,
+    stopVoiceSession,
     stopSpeech,
     stopControl,
     finishListen,
@@ -1121,6 +1122,7 @@ export default function App() {
             onSend={sendMessage}
             onWarm={warmUp}
             onStop={() => {
+              stopVoiceSession?.(); // Stop also ends a continuous conversation
               // A phone task can run with the chat idle: the home's Stop shows for it too.
               if (IS_MOBILE && (status === "thinking" || status === "working" || anyTaskActive))
                 stopAllTasks?.();

@@ -224,9 +224,15 @@ body {
   background: rgba(56, 189, 248, 0.12);
   color: #fff;
 }
-/* Android top bar sits inside the 52px header: menu left, mute/settings right */
+/* Android top bar: hamburger left, mute/settings right. The WebView is
+   edge-to-edge, so the header must start BELOW the status bar (battery/clock):
+   without the safe-area inset the settings gear sat under the battery icons
+   and could not be tapped (owner report 2026-12-23). The 28px floor covers
+   WebViews that report a 0 inset while still drawing under the bar. */
 .home--phone .home-top {
-  padding: 0 6px;
+  height: calc(52px + max(env(safe-area-inset-top, 0px), 28px));
+  padding: max(env(safe-area-inset-top, 0px), 28px) 6px 0;
+  box-sizing: border-box;
 }
 .home--phone .mobile-app-bar {
   min-height: 52px;
@@ -318,13 +324,18 @@ body {
   pointer-events: none;
 }
 .home--phone .ph-stage--vertical .ph-ribbon-btn {
-  width: min(62vw, 300px);
+  width: min(44vw, 200px);
   height: 100%;
   pointer-events: auto;
 }
+/* Dimmer on the phone: words sit over it, and a bright centre band looked
+   strange behind the conversation (owner report 2026-12-23). */
+.home--phone .photonic-ribbon {
+  opacity: 0.45;
+}
 .home--phone .ph-core-label {
   position: absolute;
-  bottom: 12px;
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
@@ -678,7 +689,9 @@ body {
 /* ── phone words over the ribbon: greeting small, answer plain ── */
 .home--phone .ph {
   justify-content: flex-end;
-  padding: 20px 4px 54px;
+  /* Bottom room for the PHOTONIC CORE label pill, so the Open chat / Recent /
+     New chat row never sits on top of it (owner report 2026-12-23). */
+  padding: 20px 4px 104px;
   background: transparent;
 }
 .home--phone .ph-hello {
@@ -742,6 +755,14 @@ body {
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ice-cyan);
+}
+.home--phone .ph-after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  position: relative;
+  z-index: 3;
 }
 .home--phone .ph-after button {
   padding: 8px 14px;
@@ -865,4 +886,124 @@ body {
   .ph-live-dot {
     animation: none !important;
   }
+}
+
+/* ── hamburger drawer: New Chat, old chats, settings… (owner ask 2026-12-23) ── */
+.ph-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: rgba(3, 4, 7, 0.55);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.ph-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 10;
+  width: min(320px, 86vw);
+  display: flex;
+  flex-direction: column;
+  padding: calc(max(env(safe-area-inset-top, 0px), 28px) + 10px) 12px
+    calc(14px + env(safe-area-inset-bottom, 0px));
+  border-right: 1px solid var(--titanium-line);
+  background: rgba(6, 8, 14, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  animation: ph-drawer-left-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+}
+@keyframes ph-drawer-left-in {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ph-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 12px;
+}
+.ph-drawer-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--titanium-line);
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--platinum);
+  font: 600 14px var(--ph-ui);
+  cursor: pointer;
+  text-align: left;
+}
+.ph-drawer-label {
+  padding: 16px 8px 6px;
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(232, 238, 245, 0.45);
+}
+.ph-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--platinum);
+  font: 500 13.5px var(--ph-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.ph-drawer-item:hover,
+.ph-drawer-item:active {
+  background: rgba(56, 189, 248, 0.1);
+}
+.ph-drawer-item svg {
+  color: rgba(232, 238, 245, 0.6);
+  flex-shrink: 0;
+}
+.ph-drawer-chat-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-drawer-empty {
+  padding: 4px 12px;
+  font-size: 12.5px;
+  color: rgba(232, 238, 245, 0.45);
+}
+.ph-drawer-state {
+  margin-left: auto;
+  font-family: var(--ph-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ice-cyan);
+}
+
+/* Phone GPU relief: 20px backdrop blur on many glass pieces plus the ribbon
+   made mid phones flash black / hang (owner 2026-12-23). 8px reads the same
+   over obsidian. */
+.home--phone .ph-glass,
+.home--phone .ph-field,
+.home--phone .ph-note,
+.home--phone .ph-try button,
+.home--phone .ph-after button,
+.home--phone .sp {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }

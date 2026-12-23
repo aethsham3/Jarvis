@@ -3,6 +3,14 @@
 .app-full {
   display: contents;
 }
+/* The page itself must be see-through in sheet mode: body/#root carry the
+   opaque obsidian background, which showed as a black screen behind the
+   panel over the other app (owner 2026-12-23). */
+html.assist-compact,
+html.assist-compact body,
+html.assist-compact #root {
+  background: transparent !important;
+}
 html.assist-compact .app-full,
 /* Sheets and the update dialog are portalled to <body>, out of .app-full. The passkey
    prompt a running task waits on stays. */

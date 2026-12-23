@@ -48,6 +48,7 @@ export function useChatTurns({
   pushWarning,
   sendConfig,
   handsFreeRef,
+  onSelfRepair,
 }) {
   // While the Remote Desktop live view is open, every command (typed OR spoken)
   // is meant for the PC on screen — so it goes STRAIGHT to the desktop's own
@@ -148,6 +149,34 @@ export function useChatTurns({
         display = t;
         t = `Search the web for this: ${t}`;
         setSearchNext(false);
+      }
+      // Self-repair by voice/text: no model round, the app fixes its own settings.
+      if (
+        onSelfRepair &&
+        plain &&
+        /\b(fix yourself|repair yourself|self[- ]?repair|apni (setting|kharabi)|setting(s)? (theek|thik|fix)|kharabi theek|jarvis (theek|thik) kar|app (theek|thik|fix) kar)/i.test(
+          t,
+        )
+      ) {
+        busyRef.current = true;
+        setStatus("thinking");
+        const repairChat = await beginChat(t);
+        let reply;
+        try {
+          reply = await onSelfRepair();
+        } catch (err) {
+          reply = `Self-repair could not finish: ${err?.message || err}`;
+        }
+        await repairChat.finish(reply);
+        busyRef.current = false;
+        setStatus("idle");
+        if (voice && !mutedRef.current) {
+          setStatus("speaking");
+          await webSpeechTTS.speak(reply);
+          setStatus("idle");
+          onReplySpoken?.();
+        }
+        return true;
       }
       const sentAt = Date.now();
       // In the car (hands-free with earbuds on, useHandsFree) every reply is kept short and
@@ -277,6 +306,7 @@ export function useChatTurns({
       storedRef,
       mutedRef,
       handsFreeRef,
+      onSelfRepair,
     ],
   );
 
