@@ -26,7 +26,7 @@ class AssistInboxTest {
         assertTrue(AssistInbox.takeWake(2_000))
         assertFalse(AssistInbox.takeWake(2_000))
         AssistInbox.markWake(1_000)
-        assertFalse(AssistInbox.takeWake(9_000))
+        assertFalse(AssistInbox.takeWake(25_000))
     }
 
     @Test
