@@ -313,7 +313,7 @@ describe("chatOverLadder hedging a slow route", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("asks the next model after 6s and takes the first answer", async () => {
+  it("asks the next model after 2.5s and takes the first answer", async () => {
     // Live 2026-09-26: gemma-4-31b took 25.7s on a chat turn; the next route took ~1.6s.
     setCatalog({ nvidia: ["slow/model", "fast/model"] });
     const nv: BrainConfig = { tier: "groq", model: "openai/gpt-oss-120b", keys: { nvidia: ["n1"] } };
@@ -361,7 +361,7 @@ describe("chatOverLadder hedging a slow route", () => {
     await vi.advanceTimersByTimeAsync(8_100);
     await expect(hedged).resolves.toEqual({ text: "fast", toolCalls: [] });
     // The hedge won, so the slow one was cancelled before its own failure counted.
-    expect(attempts).toEqual(["fast/model ok 1.5s", "slow/model no answer, cancelled at 7.5s"]);
+    expect(attempts).toEqual(["fast/model ok 1.5s", "slow/model no answer, cancelled at 4.0s"]);
 
     // Unhedged, the failure is reported with the provider's reason.
     resetLatency();
@@ -401,7 +401,7 @@ describe("chatOverLadder hedging a slow route", () => {
     await expect(reply).resolves.toEqual({ text: "a whiteboard", toolCalls: [] });
     expect(attempts).toEqual([
       "a/model HTTP 503 7.9s", "c/model HTTP 503 2.1s", "d/model ok 4.7s",
-      "b/model no answer, cancelled at 8.7s",
+      "b/model no answer, cancelled at 12.2s",
     ]);
     expect(chat.mock.calls.map((c) => c[2].model)).toEqual(["a/model", "b/model", "c/model", "d/model"]);
   });
