@@ -16,7 +16,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     return { ok: true };
   },
 }));
-vi.mock("../tools/httpClient", () => ({ inTauri: () => true }));
+vi.mock("../tools/httpClient", () => ({ inTauri: () => true, platformFetch: () => fetch }));
 
 const { webSpeechTTS, onSpeechTrouble, SPEECH_START_GRACE_MS, NO_START_WARNING } = await import(
   "./webspeech"
