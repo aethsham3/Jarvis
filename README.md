@@ -15,7 +15,7 @@ There's an ecosystem foundation preview that adds Health and private diagnostics
 · [What's new in 3.3](docs/releases/v3.3.0.md) · [Upgrade notes](docs/UPGRADE-3.3.0.md)
 · [Windows companion](https://github.com/aethsham3/jarvis-windows)
 
-<p align="center"><img src="screenshot-home.png" width="340" alt="JARVIS for Android - home screen" /></p>
+<p align="center"><img src="screenshot-home.jpg" width="340" alt="JARVIS for Android - home screen" /></p>
 
 ## The good stuff
 
