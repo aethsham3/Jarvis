@@ -8,7 +8,7 @@ const r = vi.hoisted(() => ({
   routineTurn: vi.fn((x) => `Run the routine ${x.name}`),
   syncRoutineAlarms: vi.fn(),
   syncPlanRuns: vi.fn(async () => 0),
-  tappedRoutine: vi.fn(),
+  tappedRoutine: vi.fn(), recordRoutineRun: vi.fn(),
 }));
 vi.mock("../../brain/schedule/routines", () => r);
 vi.mock("../../brain/schedule/intents", () => ({
