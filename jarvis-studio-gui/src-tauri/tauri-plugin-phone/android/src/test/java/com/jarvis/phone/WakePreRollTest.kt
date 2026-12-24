@@ -52,7 +52,7 @@ class WakePreRollTest {
     }
 
     @Test
-    fun `a first pause of 1_2 s survives, and the speaker going on earns the 3.2 s window`() {
+    fun `a first pause of 1_2 s survives, and the speaker going on earns the 3_2 s window`() {
         // "turn on the torch … and set an alarm": cut at its first breath with a 1 s window
         // (2026-12-04).
         val (end, c) = run("LLLLLL" + ".".repeat(15) + "LLLLLL" + ".".repeat(40))
